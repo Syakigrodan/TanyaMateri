@@ -1,0 +1,85 @@
+  1304 home-mobile                          frame     ( 5800.0,    0.0)  390.0x 844.0 #EBDFD4  
+    1305 mobile header                        rectangle ( 5800.0,    0.0)  390.0x  64.0 #FCF7F2  
+    1308 mobile logo word                     text      ( 5858.0,   16.0)  150.0x  26.0 #43342F  TanyaMateri
+    1309 mobile avatar                        ellipse   ( 6128.0,   12.0)   46.0x  46.0 #F2A540  
+    1310 mobile avatar initial                text      ( 6140.0,   22.0)   22.0x  24.0 #FFFFFF  D
+    1311 mobile content                       rectangle ( 5800.0,   64.0)  390.0x 716.0 #FCF7F2  
+    1312 bottom nav                           rectangle ( 5800.0,  780.0)  390.0x  64.0 #FCF7F2  
+    1313 home tab                             instance  ( 5802.0,  786.0)   52.0x  54.0 #E7E0F6  
+      1314 IconDot                              ellipse   ( 5822.0,  792.0)   20.0x  20.0 #7966B3  
+      1315 Label                                text      ( 5804.0,  818.0)   56.0x  14.0 #74645D  Beranda
+    1316 Materi tab                           instance  ( 5857.0,  786.0)   52.0x  54.0 -        
+      1317 IconDot                              ellipse   ( 5877.0,  792.0)   20.0x  20.0 #7966B3  
+      1318 Label                                text      ( 5859.0,  818.0)   56.0x  14.0 #74645D  Materi
+    1319 Flashcard tab                        instance  ( 5912.0,  786.0)   52.0x  54.0 -        
+      1320 IconDot                              ellipse   ( 5932.0,  792.0)   20.0x  20.0 #7966B3  
+      1321 Label                                text      ( 5914.0,  818.0)   56.0x  14.0 #74645D  Flashcard
+    1322 Latihan tab                          instance  ( 5967.0,  786.0)   52.0x  54.0 -        
+      1323 IconDot                              ellipse   ( 5987.0,  792.0)   20.0x  20.0 #7966B3  
+      1324 Label                                text      ( 5969.0,  818.0)   56.0x  14.0 #74645D  Latihan
+    1325 Progres tab                          instance  ( 6022.0,  786.0)   52.0x  54.0 -        
+      1326 IconDot                              ellipse   ( 6042.0,  792.0)   20.0x  20.0 #7966B3  
+      1327 Label                                text      ( 6024.0,  818.0)   56.0x  14.0 #74645D  Progres
+    1328 Profil tab                           instance  ( 6077.0,  786.0)   52.0x  54.0 -        
+      1329 IconDot                              ellipse   ( 6097.0,  792.0)   20.0x  20.0 #7966B3  
+      1330 Label                                text      ( 6079.0,  818.0)   56.0x  14.0 #74645D  Profil
+    1331 Tanya tab                            instance  ( 6132.0,  786.0)   52.0x  54.0 -        
+      1332 IconDot                              ellipse   ( 6152.0,  792.0)   20.0x  20.0 #7966B3  
+      1333 Label                                text      ( 6134.0,  818.0)   56.0x  14.0 #74645D  Tanya
+    1334 chat fab                             ellipse   ( 6116.0,  698.0)   56.0x  56.0 #D94B42  
+    1335 chat fab glyph                       text      ( 6130.0,  710.0)   28.0x  27.0 #FFFFFF  💬
+    1336 welcome                              text      ( 5820.0,   80.0)  350.0x  29.0 #43342F  Selamat dinama, Dewi!
+    1337 welcome sub                          text      ( 5820.0,  112.0)  350.0x  18.0 #74645D  Mau belajar apa hari ini?
+    1338 search bar                           rectangle ( 5820.0,  144.0)  350.0x  46.0 #F2E8DE  
+    1339 search label                         text      ( 5838.0,  156.0)  250.0x  18.0 #74645D  Cari materi atau topik
+    1340 search button                        rectangle ( 6084.0,  146.0)   78.0x  42.0 #7966B3  
+    1341 search button label                  text      ( 6084.0,  155.0)   78.0x  18.0 #FFFFFF  Cari
+    1342 cat book 0                           rectangle ( 5820.0,  204.0)   52.0x  42.0 #7966B3  
+    1343 cat tag 0                            text      ( 5824.0,  216.0)   44.0x  14.0 #FFFFFF  Semua
+    1344 cat book 1                           rectangle ( 5880.0,  204.0)   52.0x  42.0 #F2E8DE  
+    1345 cat tag 1                            text      ( 5884.0,  216.0)   44.0x  14.0 #74645D  PDF
+    1346 cat book 2                           rectangle ( 5940.0,  204.0)   52.0x  42.0 #F2E8DE  
+    1347 cat tag 2                            text      ( 5944.0,  216.0)   44.0x  14.0 #74645D  PPT
+    1348 cat book 3                           rectangle ( 6000.0,  204.0)   52.0x  42.0 #F2E8DE  
+    1349 cat tag 3                            text      ( 6004.0,  216.0)   44.0x  14.0 #74645D  DOCX
+    1350 cat book 4                           rectangle ( 6060.0,  204.0)   52.0x  42.0 #F2E8DE  
+    1351 cat tag 4                            text      ( 6064.0,  216.0)   44.0x  14.0 #74645D  Foto
+    1352 cat book 5                           rectangle ( 6120.0,  204.0)   52.0x  42.0 #F2E8DE  
+    1353 cat tag 5                            text      ( 6124.0,  216.0)   44.0x  14.0 #74645D  Teks
+    1354 shelf title                          text      ( 5820.0,  262.0)  220.0x  24.0 #43342F  Materi kamu
+    1355 shelf upload                         rectangle ( 6052.0,  258.0)  118.0x  36.0 #D94B42  
+    1356 shelf upload label                   text      ( 6052.0,  264.0)  118.0x  18.0 #FFFFFF  Unggah materi
+    1357 book card 0                          instance  ( 5820.0,  306.0)  160.0x 168.0 #D9534F  
+      1358 Title                                text      ( 5834.0,  428.0)  122.0x  40.0 #FFFFFF  Basis Data: Normalisasi
+      1359 Body                                 text      ( 5834.0,  320.0)  122.0x  17.0 #FFFFFF  PDF
+    1360 book progress 0                      text      ( 5820.0,  482.0)  160.0x  15.0 #C23F37  40% dikuasai
+    1361 book card 1                          instance  ( 6000.0,  306.0)  160.0x 168.0 #7966B3  
+      1362 Title                                text      ( 6014.0,  428.0)  122.0x  60.0 #FFFFFF  Statistika: Distribusi Normal
+      1363 Body                                 text      ( 6014.0,  320.0)  122.0x  17.0 #FFFFFF  PPT
+    1364 book progress 1                      text      ( 6000.0,  482.0)  160.0x  15.0 #C23F37  85% dikuasai
+    1365 book card 2                          instance  ( 5820.0,  514.0)  160.0x 168.0 #3F7CB8  
+      1366 Title                                text      ( 5834.0,  636.0)  122.0x  40.0 #FFFFFF  Sistem Operasi: Penjadwalan
+      1367 Body                                 text      ( 5834.0,  528.0)  122.0x  17.0 #FFFFFF  Foto
+    1368 book progress 2                      text      ( 5820.0,  690.0)  160.0x  15.0 #C23F37  Belum dilatih
+    1369 book card 3                          instance  ( 6000.0,  514.0)  160.0x 168.0 #8A6D5E  
+      1370 Title                                text      ( 6014.0,  636.0)  122.0x  40.0 #FFFFFF  Akuntansi: Jurnal Umum
+      1371 Body                                 text      ( 6014.0,  528.0)  122.0x  17.0 #FFFFFF  DOCX
+    1372 book progress 3                      text      ( 6000.0,  690.0)  160.0x  15.0 #C23F37  Belum dilatih
+    1373 home banner                          rectangle ( 5820.0,  720.0)  272.0x  86.0 #F2E8DE  
+    1374 banner title                         text      ( 5834.0,  732.0)  244.0x  21.0 #43342F  2 topik perlu diulang
+    1375 banner body                          text      ( 5834.0,  758.0)  244.0x  17.0 #74645D  Dari Basis Data: Normalisasi.
+    2080 logo mark C1                         instance  ( 5816.0,   12.0)   38.0x  44.0 #FFFFFF  
+      2081 Back cover                           rectangle ( 5819.6,   18.2)   34.0x  42.0 #7966B3  
+      2082 Middle cover                         rectangle ( 5818.0,   17.0)   34.0x  42.0 #A8362F  
+      2083 Front cover                          rectangle ( 5816.0,   12.0)   34.0x  42.0 #D94B42  
+      2084 Line 1                               rectangle ( 5823.0,   27.0)   18.0x   3.0 #FFFFFF  
+      2085 Line 2                               rectangle ( 5823.0,   34.0)   14.0x   3.0 #FFFFFF  
+      2086 Line 3                               rectangle ( 5823.0,   41.0)    9.0x   3.0 #FFFFFF  
+    2667 Icon/book dot                        vector    ( 5824.0,  794.0)   16.0x  16.0 -        
+    2668 Icon/book dot                        vector    ( 5879.0,  794.0)   16.0x  16.0 -        
+    2669 Icon/fl dot                          vector    ( 5934.0,  794.0)   16.0x  16.0 -        
+    2670 Icon/quiz dot                        vector    ( 5989.0,  794.0)   16.0x  16.0 -        
+    2671 Icon/chart dot                       vector    ( 6044.0,  794.0)   16.0x  16.0 -        
+    2672 Icon/user dot                        vector    ( 6099.0,  794.0)   16.0x  16.0 -        
+    2673 Icon/chat dot                        vector    ( 6154.0,  794.0)   16.0x  16.0 -        
+    2785 Icon/chat glyph                      vector    ( 6130.5,  710.0)   27.0x  27.0 -        

@@ -1,0 +1,194 @@
+[
+  {
+    "file": "desktop/01-landing.png",
+    "keterangan": "Halaman landing / beranda publik"
+  },
+  {
+    "file": "desktop/02-login.png",
+    "keterangan": "Form masuk"
+  },
+  {
+    "file": "desktop/03-login-error.png",
+    "keterangan": "Validasi email dan kata sandi gagal"
+  },
+  {
+    "file": "desktop/04-register.png",
+    "keterangan": "Form daftar akun"
+  },
+  {
+    "file": "desktop/05-register-error.png",
+    "keterangan": "Validasi pendaftaran gagal"
+  },
+  {
+    "file": "desktop/06-home.png",
+    "keterangan": "Beranda setelah masuk"
+  },
+  {
+    "file": "desktop/07-home-cari.png",
+    "keterangan": "Beranda dengan hasil pencarian"
+  },
+  {
+    "file": "desktop/08-home-kosong.png",
+    "keterangan": "Beranda saat tidak ada materi cocok"
+  },
+  {
+    "file": "desktop/09-upload.png",
+    "keterangan": "Form unggah materi"
+  },
+  {
+    "file": "desktop/10-upload-file.png",
+    "keterangan": "File dipilih, nama materi terisi otomatis"
+  },
+  {
+    "file": "desktop/11-upload-error.png",
+    "keterangan": "Error saat belum ada file atau catatan"
+  },
+  {
+    "file": "desktop/12-upload-proses.png",
+    "keterangan": "Tahap memproses materi"
+  },
+  {
+    "file": "desktop/13-ringkasan.png",
+    "keterangan": "Halaman ringkasan materi"
+  },
+  {
+    "file": "desktop/14-flashcard-depan.png",
+    "keterangan": "Flashcard sisi istilah"
+  },
+  {
+    "file": "desktop/15-flashcard-belakang.png",
+    "keterangan": "Flashcard sisi artinya"
+  },
+  {
+    "file": "desktop/16-kuis-soal.png",
+    "keterangan": "Soal kuis belum dijawab"
+  },
+  {
+    "file": "desktop/17-kuis-pilihan.png",
+    "keterangan": "Jawaban dipilih, belum dicek"
+  },
+  {
+    "file": "desktop/18-kuis-benar.png",
+    "keterangan": "Penjelasan untuk jawaban benar"
+  },
+  {
+    "file": "desktop/19-kuis-salah.png",
+    "keterangan": "Penjelasan dan perumpamaan untuk jawaban salah"
+  },
+  {
+    "file": "desktop/20-kuis-hasil.png",
+    "keterangan": "Hasil akhir kuis"
+  },
+  {
+    "file": "desktop/21-progres.png",
+    "keterangan": "Halaman progres belajar"
+  },
+  {
+    "file": "desktop/22-profil.png",
+    "keterangan": "Halaman profil dan preferensi"
+  },
+  {
+    "file": "desktop/23-chat.png",
+    "keterangan": "Panel tutor / chat"
+  },
+  {
+    "file": "desktop/24-chat-balasan.png",
+    "keterangan": "Percakapan dengan tutor setelah bertanya"
+  },
+  {
+    "file": "mobile/01-landing.png",
+    "keterangan": "Halaman landing / beranda publik"
+  },
+  {
+    "file": "mobile/02-login.png",
+    "keterangan": "Form masuk"
+  },
+  {
+    "file": "mobile/03-login-error.png",
+    "keterangan": "Validasi email dan kata sandi gagal"
+  },
+  {
+    "file": "mobile/04-register.png",
+    "keterangan": "Form daftar akun"
+  },
+  {
+    "file": "mobile/05-register-error.png",
+    "keterangan": "Validasi pendaftaran gagal"
+  },
+  {
+    "file": "mobile/06-home.png",
+    "keterangan": "Beranda setelah masuk"
+  },
+  {
+    "file": "mobile/07-home-cari.png",
+    "keterangan": "Beranda dengan hasil pencarian"
+  },
+  {
+    "file": "mobile/08-home-kosong.png",
+    "keterangan": "Beranda saat tidak ada materi cocok"
+  },
+  {
+    "file": "mobile/09-upload.png",
+    "keterangan": "Form unggah materi"
+  },
+  {
+    "file": "mobile/10-upload-file.png",
+    "keterangan": "File dipilih, nama materi terisi otomatis"
+  },
+  {
+    "file": "mobile/11-upload-error.png",
+    "keterangan": "Error saat belum ada file atau catatan"
+  },
+  {
+    "file": "mobile/12-upload-proses.png",
+    "keterangan": "Tahap memproses materi"
+  },
+  {
+    "file": "mobile/13-ringkasan.png",
+    "keterangan": "Halaman ringkasan materi"
+  },
+  {
+    "file": "mobile/14-flashcard-depan.png",
+    "keterangan": "Flashcard sisi istilah"
+  },
+  {
+    "file": "mobile/15-flashcard-belakang.png",
+    "keterangan": "Flashcard sisi artinya"
+  },
+  {
+    "file": "mobile/16-kuis-soal.png",
+    "keterangan": "Soal kuis belum dijawab"
+  },
+  {
+    "file": "mobile/17-kuis-pilihan.png",
+    "keterangan": "Jawaban dipilih, belum dicek"
+  },
+  {
+    "file": "mobile/18-kuis-benar.png",
+    "keterangan": "Penjelasan untuk jawaban benar"
+  },
+  {
+    "file": "mobile/19-kuis-salah.png",
+    "keterangan": "Penjelasan dan perumpamaan untuk jawaban salah"
+  },
+  {
+    "file": "mobile/20-kuis-hasil.png",
+    "keterangan": "Hasil akhir kuis"
+  },
+  {
+    "file": "mobile/21-progres.png",
+    "keterangan": "Halaman progres belajar"
+  },
+  {
+    "file": "mobile/22-profil.png",
+    "keterangan": "Halaman profil dan preferensi"
+  },
+  {
+    "file": "mobile/23-chat.png",
+    "keterangan": "Panel tutor / chat"
+  },
+  {
+    "file": "mobile/24-chat-balasan.png",
+    "keterangan": "Percakapan dengan tutor setelah bertanya"
+  }
+]

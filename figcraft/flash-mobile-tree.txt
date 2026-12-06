@@ -1,0 +1,58 @@
+  1497 flash-mobile                       frame     ( 7300.0,    0.0)  390.0x 844.0 #EBDFD4 V      
+    1498 mobile header                      rectangle ( 7300.0,    0.0)  390.0x  64.0 #FCF7F2 V      
+    1501 mobile logo word                   text      ( 7358.0,   16.0)  150.0x  26.0 #43342F V 17.0 TanyaMateri
+    1502 mobile avatar                      ellipse   ( 7628.0,   12.0)   46.0x  46.0 #F2A540 V      
+    1503 mobile avatar initial              text      ( 7640.0,   22.0)   22.0x  24.0 #FFFFFF V 16.0 D
+    1504 mobile content                     rectangle ( 7300.0,   64.0)  390.0x 716.0 #FCF7F2 V      
+    1505 bottom nav                         rectangle ( 7300.0,  780.0)  390.0x  64.0 #FCF7F2 V      
+    1506 home tab                           instance  ( 7302.0,  786.0)   52.0x  54.0 -      V      
+      1507 IconDot                            ellipse   ( 7322.0,  792.0)   20.0x  20.0 #7966B3 V      
+      1508 Label                              text      ( 7304.0,  818.0)   56.0x  14.0 #74645D V  9.0 Beranda
+    1509 Materi tab                         instance  ( 7357.0,  786.0)   52.0x  54.0 -      V      
+      1510 IconDot                            ellipse   ( 7377.0,  792.0)   20.0x  20.0 #7966B3 V      
+      1511 Label                              text      ( 7359.0,  818.0)   56.0x  14.0 #74645D V  9.0 Materi
+    1512 Flashcard tab                      instance  ( 7412.0,  786.0)   52.0x  54.0 #E7E0F6 V      
+      1513 IconDot                            ellipse   ( 7432.0,  792.0)   20.0x  20.0 #7966B3 V      
+      1514 Label                              text      ( 7414.0,  818.0)   56.0x  14.0 #74645D V  9.0 Flashcard
+    1515 Latihan tab                        instance  ( 7467.0,  786.0)   52.0x  54.0 -      V      
+      1516 IconDot                            ellipse   ( 7487.0,  792.0)   20.0x  20.0 #7966B3 V      
+      1517 Label                              text      ( 7469.0,  818.0)   56.0x  14.0 #74645D V  9.0 Latihan
+    1518 Progres tab                        instance  ( 7522.0,  786.0)   52.0x  54.0 -      V      
+      1519 IconDot                            ellipse   ( 7542.0,  792.0)   20.0x  20.0 #7966B3 V      
+      1520 Label                              text      ( 7524.0,  818.0)   56.0x  14.0 #74645D V  9.0 Progres
+    1521 Profil tab                         instance  ( 7577.0,  786.0)   52.0x  54.0 -      V      
+      1522 IconDot                            ellipse   ( 7597.0,  792.0)   20.0x  20.0 #7966B3 V      
+      1523 Label                              text      ( 7579.0,  818.0)   56.0x  14.0 #74645D V  9.0 Profil
+    1524 Tanya tab                          instance  ( 7632.0,  786.0)   52.0x  54.0 -      V      
+      1525 IconDot                            ellipse   ( 7652.0,  792.0)   20.0x  20.0 #7966B3 V      
+      1526 Label                              text      ( 7634.0,  818.0)   56.0x  14.0 #74645D V  9.0 Tanya
+    1527 chat fab                           ellipse   ( 7616.0,  698.0)   56.0x  56.0 #D94B42 V      
+    1528 chat fab glyph                     text      ( 7630.0,  710.0)   28.0x  27.0 #FFFFFF H 18.0 💬
+    1529 flash heading                      text      ( 7320.0,   80.0)  350.0x  29.0 #43342F V 19.0 Flashcard
+    1530 flash sub                          text      ( 7320.0,  112.0)  350.0x  18.0 #74645D V 12.0 Basis Data: Normalisasi
+    1531 flash count                        text      ( 7320.0,  154.0)  200.0x  18.0 #43342F V 12.0 Kartu 1 dari 4
+    1532 flip hint                          rectangle ( 7526.0,  148.0)  144.0x  32.0 #F2E8DE V      
+    1533 flip hint label                    text      ( 7526.0,  152.0)  144.0x  18.0 #74645D V 12.0 Ketuk untuk membalik
+    1534 flash front                        rectangle ( 7340.0,  204.0)  310.0x 300.0 GRAD   V      
+    1535 flash term label                   text      ( 7370.0,  240.0)  250.0x  18.0 #FFFFFF V 12.0 Istilah
+    1536 flash term                         text      ( 7370.0,  310.0)  250.0x  30.0 #FFFFFF V 25.0 Kunci utama
+    1537 flash front note                   text      ( 7370.0,  420.0)  250.0x  17.0 #FFFFFF V 11.0 Ketuk untuk melihat artinya
+    1538 flash no                           rectangle ( 7320.0,  536.0)  168.0x  46.0 #D94B42 V      
+    1539 flash no label                     text      ( 7320.0,  547.0)  168.0x  18.0 #FFFFFF V 12.0 Belum paham
+    1540 flash yes                          rectangle ( 7502.0,  536.0)  168.0x  46.0 #2F9C8E V      
+    1541 flash yes label                    text      ( 7502.0,  547.0)  168.0x  18.0 #FFFFFF V 12.0 Sudah paham
+    2108 logo mark C1                       instance  ( 7316.0,   12.0)   38.0x  44.0 #FFFFFF V      
+      2109 Back cover                         rectangle ( 7319.6,   18.2)   34.0x  42.0 #7966B3 V      
+      2110 Middle cover                       rectangle ( 7318.0,   17.0)   34.0x  42.0 #A8362F V      
+      2111 Front cover                        rectangle ( 7316.0,   12.0)   34.0x  42.0 #D94B42 V      
+      2112 Line 1                             rectangle ( 7323.0,   27.0)   18.0x   3.0 #FFFFFF V      
+      2113 Line 2                             rectangle ( 7323.0,   34.0)   14.0x   3.0 #FFFFFF V      
+      2114 Line 3                             rectangle ( 7323.0,   41.0)    9.0x   3.0 #FFFFFF V      
+    2695 Icon/book dot                      vector    ( 7324.0,  794.0)   16.0x  16.0 -      V      
+    2696 Icon/book dot                      vector    ( 7379.0,  794.0)   16.0x  16.0 -      V      
+    2697 Icon/fl dot                        vector    ( 7434.0,  794.0)   16.0x  16.0 -      V      
+    2698 Icon/quiz dot                      vector    ( 7489.0,  794.0)   16.0x  16.0 -      V      
+    2699 Icon/chart dot                     vector    ( 7544.0,  794.0)   16.0x  16.0 -      V      
+    2700 Icon/user dot                      vector    ( 7599.0,  794.0)   16.0x  16.0 -      V      
+    2701 Icon/chat dot                      vector    ( 7654.0,  794.0)   16.0x  16.0 -      V      
+    2791 Icon/chat glyph                    vector    ( 7630.5,  710.0)   27.0x  27.0 -      V      

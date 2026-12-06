@@ -1,0 +1,46 @@
+type Props = { size?: number; className?: string; id?: string }
+
+export function Mark({ size = 38, className, id = "tm" }: Props) {
+  // Logo C1: purple #7966B3, coral #D94B42, middle #A8362F, 3 white lines
+  const h = Math.round(size * (44 / 38));
+  const clipId = `${id}-bub`;
+  return (
+    <svg
+      width={size}
+      height={h}
+      viewBox="0 0 38 44"
+      aria-hidden="true"
+      className={className}
+      style={{ flex: "none", display: "block" }}
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <path d="M4 4 H34 V30 Q34 34 30 34 H13 L7 40 V34 H8 Q4 34 4 30 Z" />
+        </clipPath>
+      </defs>
+      <path d="M4 4 H34 V30 Q34 34 30 34 H13 L7 40 V34 H8 Q4 34 4 30 Z" fill="#7966B3" />
+      <g clipPath={`url(#${clipId})`}>
+        <rect x="4" y="4" width="30" height="30" fill="#7966B3" />
+        <path d="M4 34 L34 4 L34 34 Z" fill="#D94B42" />
+        <path d="M4 34 L34 4 L34 12 L12 34 Z" fill="#A8362F" />
+        <g stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round">
+          <line x1="11" y1="13" x2="27" y2="13" />
+          <line x1="11" y1="19" x2="23" y2="19" />
+          <line x1="11" y1="25" x2="18" y2="25" />
+        </g>
+      </g>
+      <path d="M4 4 H34 V30 Q34 34 30 34 H13 L7 40 V34 H8 Q4 34 4 30 Z" fill="none" stroke="#5E4D96" strokeWidth="1.2" />
+    </svg>
+  );
+}
+
+export function Logo({ size = 40, href }: { size?: number; href?: string }) {
+  const inner = (
+    <span className="logo-lockup" style={{ display: "inline-flex", alignItems: "center", gap: 10, fontWeight: 700, fontSize: Math.max(18, Math.round(size * 0.52)), color: "var(--tx)", lineHeight: 1 }}>
+      <Mark size={size} id={`logo-${size}`} />
+      <span>TanyaMateri</span>
+    </span>
+  );
+  if (href) return <a href={href} style={{ textDecoration: "none", color: "inherit" }}>{inner}</a>;
+  return inner;
+}

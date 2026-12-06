@@ -1,0 +1,51 @@
+import Link from 'next/link'
+import { notFound, redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+import { MaterialWorkspace } from '@/components/MaterialWorkspace'
+
+export const dynamic = 'force-dynamic'
+
+export default async function MaterialPage({ params }: { params: { id: string } }) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
+
+  const { data: material, error } = await supabase
+    .from('materials')
+    .select('id,title,file_name,file_type,extracted_text,created_at')
+    .eq('id', params.id)
+    .single()
+
+  if (error || !material) notFound()
+
+  const [{ data: summary }, { data: quiz }, { data: flashcards }, { data: messages }, { data: attempts }] = await Promise.all([
+    supabase.from('summaries').select('id,content,created_at').eq('material_id', material.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+    supabase.from('quizzes').select('id,questions,created_at').eq('material_id', material.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+    supabase.from('flashcards').select('id,cards,created_at').eq('material_id', material.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+    supabase.from('chat_messages').select('id,role,content,created_at').eq('material_id', material.id).order('created_at', { ascending: true }).limit(50),
+    supabase.from('quiz_attempts').select('id,score,total,weak_topics,created_at,answers').eq('material_id', material.id).order('created_at', { ascending: false }).limit(5),
+  ])
+
+  return (
+    <div>
+      <div style={{ marginBottom: 10 }}>
+        <Link href="/app" className="small" style={{ fontWeight: 700 }}>← Kembali ke beranda</Link>
+      </div>
+      <MaterialWorkspace
+        material={{
+          id: material.id,
+          title: material.title,
+          fileName: material.file_name,
+          fileType: material.file_type,
+          extractedText: material.extracted_text || '',
+          createdAt: material.created_at,
+        }}
+        initialSummary={summary?.content || null}
+        initialQuiz={quiz ? { id: quiz.id, questions: quiz.questions as any } : null}
+        initialFlashcards={flashcards?.cards as any || null}
+        initialMessages={(messages || []) as any}
+        initialAttempts={(attempts || []) as any}
+      />
+    </div>
+  )
+}
