@@ -4,13 +4,24 @@ import { generate, extractJson, friendlyAiError } from '@/lib/ai/provider'
 
 export const runtime = 'nodejs'
 
-export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   try {
     const ctx = await getOwnedMaterial(params.id)
     if ('error' in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status })
     const { supabase, user, material } = ctx
+    const body = await req.json().catch(() => ({}))
+
+    const countRaw = Number(body?.count || 5)
+    const count = Math.min(30, Math.max(3, Number.isFinite(countRaw) ? Math.round(countRaw) : 5))
+    const typePref = String(body?.type || 'campuran') // campuran | mc | essay
+
     const text = clampMaterialText(material.extracted_text, 12000)
     if (text.length < 30) return NextResponse.json({ error: 'Teks materi terlalu pendek untuk dibuat kuis.' }, { status: 400 })
+
+    const typeGuide =
+      typePref === 'mc' ? `Buat SEMUA soal pilihan ganda (type "mc").`
+      : typePref === 'essay' ? `Buat SEMUA soal esai (type "essay").`
+      : `Buat campuran: sekitar ${Math.max(2, count - Math.max(1, Math.round(count * 0.3)))} pilihan ganda (type "mc") dan sisanya esai (type "essay"). Minimal 1 esai jika jumlah soal >= 4.`
 
     const { text: out, provider } = await generate({
       system: 'Kamu adalah asisten belajar. Buat soal hanya dari materi yang diberikan. Keluarkan JSON valid saja.',
@@ -25,9 +36,10 @@ Kembalikan JSON dengan format:
 ]}
 
 Aturan:
-- Total 5-7 soal: 4-5 soal pilihan ganda (type "mc") dan 1-2 soal esai (type "essay").
+- Buat tepat ${count} soal.
+- ${typeGuide}
 - Soal pilihan ganda: 4 opsi, answer_index 0-based.
-- Soal esai: minta jawaban singkat/pemahaman (bukan hafalan panjang), sertakan sample_answer dan explanation sebagai rubrik.
+- Soal esai: minta jawaban singkat/pemahaman, sertakan sample_answer dan explanation sebagai rubrik.
 - Pertanyaan, opsi, dan penjelasan dalam Bahasa Indonesia.
 - Soal harus menguji pemahaman.
 - topic adalah topik spesifik soal.
@@ -46,9 +58,9 @@ ${text}`
     const questions = Array.isArray(parsed?.questions) ? parsed.questions : Array.isArray(parsed) ? parsed : []
     const cleaned = questions
       .filter((q: any) => q && q.question)
-      .slice(0, 10)
+      .slice(0, 30)
       .map((q: any) => {
-        const type = q?.type === 'essay' ? 'essay' : 'mc'
+        const type = (typePref === 'mc') ? 'mc' : (typePref === 'essay') ? 'essay' : (q?.type === 'essay' ? 'essay' : 'mc')
         if (type === 'essay') {
           return {
             type: 'essay',
@@ -72,8 +84,7 @@ ${text}`
       })
       .filter((q: any) => q.type === 'essay' || (Array.isArray(q.options) && q.options.length >= 2))
 
-    const mcCount = cleaned.filter((q: any) => q.type === 'mc').length
-    if (cleaned.length < 3 || mcCount < 2) return NextResponse.json({ error: 'AI gagal membuat kuis yang valid. Coba lagi.' }, { status: 500 })
+    if (cleaned.length < 1) return NextResponse.json({ error: 'AI gagal membuat kuis yang valid. Coba lagi.' }, { status: 500 })
 
     const { data, error } = await supabase.from('quizzes').insert({
       material_id: material.id,

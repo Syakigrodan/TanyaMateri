@@ -49,9 +49,19 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
   const [notice, setNotice] = useState<string>('')
   const [deleting, setDeleting] = useState(false)
 
+  // settings
+  const [summaryDepth, setSummaryDepth] = useState<'singkat'|'sedang'|'lengkap'>('sedang')
+  const [summaryFormat, setSummaryFormat] = useState<'paragraf_poin'|'poin'|'peta_konsep'>('paragraf_poin')
+  const [quizCount, setQuizCount] = useState<number>(5)
+  const [quizType, setQuizType] = useState<'campuran'|'mc'|'essay'>('campuran')
+  const [quizMode, setQuizMode] = useState<'langsung'|'akhir'>('langsung')
+  const [cardCount, setCardCount] = useState<number>(10)
+  const [cardStyle, setCardStyle] = useState<'istilah'|'tanya_jawab'|'campuran'>('istilah')
+
   // quiz state
   const [answers, setAnswers] = useState<Record<number, number | string>>({})
   const [result, setResult] = useState<{ score: number; total: number; per: any[] } | null>(null)
+  const [gradedMap, setGradedMap] = useState<Record<number, any>>({})
   const [simpleExp, setSimpleExp] = useState<Record<number, string>>({})
   const [simpleLoading, setSimpleLoading] = useState<number | null>(null)
 
@@ -103,12 +113,15 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
 
   async function submitQuiz() {
     if (!quiz) return
-    const unanswered = quiz.questions.findIndex((_, i) => answers[i] === undefined)
+    const unanswered = quiz.questions.findIndex((_, i) => answers[i] === undefined || answers[i] === '')
     if (unanswered !== -1) { setErr(`Jawab dulu soal nomor ${unanswered + 1}.`); return }
     setErr(''); setLoading('attempt')
     try {
       const data = await postJson(`/api/materials/${material.id}/attempt`, { quizId: quiz.id, answers })
       setResult(data.result)
+      const gm: Record<number, any> = {}
+      ;(data.result?.per || []).forEach((pRes: any, i: number) => { gm[i] = pRes })
+      setGradedMap(gm)
       setAttempts(prev => [data.attempt, ...prev].slice(0, 5))
       setNotice('Kuis dinilai. Lihat penjelasan di bawah.')
     } catch (e: any) { setErr(e.message) } finally { setLoading(null) }
@@ -203,29 +216,53 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
         ))}
       </div>
 
+      
       {tab === 'ringkasan' && (
         <div className="card white">
-          <div className="toprow" style={{ alignItems: 'center', marginBottom: 12 }}>
+          <div className="toprow" style={{ alignItems: 'flex-start', marginBottom: 12 }}>
             <div>
               <h2 style={{ fontSize: 22 }}>Ringkasan</h2>
-              <p className="muted">Poin penting per topik dari materi.</p>
+              <p className="muted">Atur tingkat detail ringkasan sesuai kebutuhanmu.</p>
             </div>
             <button className="cb sm" onClick={genSummary} disabled={loading !== null || !canUseText}>
               {loading === 'summary' ? 'Membuat...' : (summary ? 'Buat ulang ringkasan' : 'Buat ringkasan')}
             </button>
           </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 14 }}>
+            <label className="f" style={{ marginTop: 0 }}><span>Tingkat detail</span>
+              <select className="in" value={summaryDepth} onChange={e => setSummaryDepth(e.target.value as any)}>
+                <option value="singkat">Singkat</option>
+                <option value="sedang">Sedang</option>
+                <option value="lengkap">Lengkap</option>
+              </select>
+            </label>
+            <label className="f" style={{ marginTop: 0 }}><span>Format</span>
+              <select className="in" value={summaryFormat} onChange={e => setSummaryFormat(e.target.value as any)}>
+                <option value="paragraf_poin">Paragraf + poin</option>
+                <option value="poin">Poin utama</option>
+                <option value="peta_konsep">Peta konsep (teks)</option>
+              </select>
+            </label>
+          </div>
+
           {loading === 'summary' && <p className="small"><span className="spin" style={{ verticalAlign: 'middle' }} /> AI sedang merangkum materi...</p>}
-          {!summary && !loading && <div className="empty">Belum ada ringkasan. Klik <b>Buat ringkasan</b>.</div>}
+          {!summary && !loading && <div className="empty">Belum ada ringkasan. Pilih pengaturan, lalu klik <b>Buat ringkasan</b>.</div>}
           {summary && (
-            <div className="read">
-              {summary.ringkasan && <p style={{ marginBottom: 14 }}>{summary.ringkasan}</p>}
-              {Array.isArray(summary.poin_utama) && summary.poin_utama.length > 0 && (
-                <>
-                  <h3>Poin utama</h3>
-                  <ul>{summary.poin_utama.map((p, i) => <li key={i}>{p}</li>)}</ul>
-                </>
+            <div>
+              <div className="bx">
+                <b>Ringkasan</b>
+                <p style={{ marginTop: 6, whiteSpace: 'pre-wrap' }}>{summary.ringkasan}</p>
+              </div>
+              {summary.poin_utama?.length > 0 && (
+                <div style={{ marginTop: 16 }}>
+                  <h3 style={{ fontSize: 18, marginBottom: 8 }}>Poin utama</h3>
+                  <ul style={{ paddingLeft: 18, color: '#5F564F', lineHeight: 1.9 }}>
+                    {summary.poin_utama.map((p, i) => <li key={i}>{p}</li>)}
+                  </ul>
+                </div>
               )}
-              {Array.isArray(summary.topik) && summary.topik.length > 0 && (
+              {summary.topik && summary.topik.length > 0 && (
                 <div style={{ marginTop: 14, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   {summary.topik.map((t, i) => <span key={i} className="badge">{t}</span>)}
                 </div>
@@ -235,33 +272,68 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
         </div>
       )}
 
-
       {tab === 'kuis' && (
         <div className="card white">
-          <div className="toprow" style={{ alignItems: 'center', marginBottom: 12 }}>
+          <div className="toprow" style={{ alignItems: 'flex-start', marginBottom: 12 }}>
             <div>
               <h2 style={{ fontSize: 22 }}>Kuis</h2>
-              <p className="muted">Soal pilihan ganda dan esai dari materi ini. Lihat poin per soal dan nilai akhirnya.</p>
+              <p className="muted">Atur kuis sebelum mulai: jumlah soal, tipe soal, dan mode jawaban.</p>
             </div>
             <button className="cb sm" onClick={genQuiz} disabled={loading !== null || !canUseText}>
               {loading === 'quiz' ? 'Membuat...' : (quiz ? 'Buat kuis baru' : 'Buat kuis')}
             </button>
           </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12, marginBottom: 14 }}>
+            <label className="f" style={{ marginTop: 0 }}><span>Jumlah soal</span>
+              <input className="in" type="number" min={3} max={30} value={quizCount} onChange={e => setQuizCount(Math.max(3, Math.min(30, Number(e.target.value) || 5)))} />
+            </label>
+            <label className="f" style={{ marginTop: 0 }}><span>Tipe soal</span>
+              <select className="in" value={quizType} onChange={e => setQuizType(e.target.value as any)}>
+                <option value="campuran">Campuran (PG + esai)</option>
+                <option value="mc">Pilihan ganda saja</option>
+                <option value="essay">Esai saja</option>
+              </select>
+            </label>
+            <label className="f" style={{ marginTop: 0 }}><span>Mode jawaban</span>
+              <select className="in" value={quizMode} onChange={e => { setQuizMode(e.target.value as any); setGradedMap({}); setResult(null); }}>
+                <option value="langsung">Langsung per soal</option>
+                <option value="akhir">Kumpulkan di akhir</option>
+              </select>
+            </label>
+          </div>
+
           {loading === 'quiz' && <p className="small"><span className="spin" style={{ verticalAlign: 'middle' }} /> AI sedang membuat soal...</p>}
-          {!quiz && !loading && <div className="empty">Belum ada kuis. Klik <b>Buat kuis</b> untuk mulai.</div>}
+          {!quiz && !loading && <div className="empty">Belum ada kuis. Pilih pengaturan, lalu klik <b>Buat kuis</b>.</div>}
 
           {quiz && (
             <div style={{ marginTop: 10 }}>
               {(() => {
                 const totalPoints = quiz.questions.reduce((s, q) => s + (Number(q.points) > 0 ? Number(q.points) : ((q.type === 'essay' ? 20 : 10))), 0)
-                return <div className="small" style={{ marginBottom: 12 }}>Total {quiz.questions.length} soal • {totalPoints} poin</div>
+                return <div className="small" style={{ marginBottom: 12 }}>Total {quiz.questions.length} soal • {totalPoints} poin • Mode: {quizMode === 'langsung' ? 'langsung per soal' : 'kumpulkan di akhir'}</div>
               })()}
               {quiz.questions.map((q, i) => {
                 const chosen = answers[i]
-                const per = result?.per?.[i]
-                const graded = !!result
+                const per = (quizMode === 'langsung' ? gradedMap[i] : result?.per?.[i])
+                const graded = !!per || (quizMode === 'akhir' && !!result)
                 const type = q.type === 'essay' ? 'essay' : 'mc'
                 const pts = Number(q.points) > 0 ? Number(q.points) : (type === 'essay' ? 20 : 10)
+
+                function gradeOne() {
+                  if (type === 'essay') {
+                    const ans = String(answers[i] ?? '').trim()
+                    let earned = 0
+                    if (ans.length >= 30) earned = pts
+                    else if (ans.length >= 10) earned = Math.round(pts * 0.7)
+                    else if (ans.length > 0) earned = Math.round(pts * 0.4)
+                    const correct = earned >= Math.round(pts * 0.7)
+                    setGradedMap(m => ({ ...m, [i]: { type:'essay', correct, earned, points: pts, userAnswer: ans, sampleAnswer: q.sample_answer || '', explanation: q.explanation || '', topic: q.topic || '' } }))
+                  } else {
+                    const correct = Number(answers[i]) === Number(q.answer_index)
+                    setGradedMap(m => ({ ...m, [i]: { type:'mc', correct, earned: correct ? pts : 0, points: pts, explanation: q.explanation || '', topic: q.topic || '' } }))
+                  }
+                }
+
                 return (
                   <div key={i} style={{ marginBottom: 22, paddingBottom: 18, borderBottom: '1px solid #EFE6DE' }}>
                     <div className="qn">
@@ -277,70 +349,86 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
                           style={{ minHeight: 110 }}
                           placeholder="Tulis jawabanmu di sini..."
                           value={typeof chosen === 'string' ? chosen : ''}
-                          onChange={(e) => !graded && setAnswers(a => ({ ...a, [i]: e.target.value }))}
-                          disabled={graded}
+                          onChange={(e) => { if (graded && quizMode==='akhir') return; setAnswers(a => ({ ...a, [i]: e.target.value })); if(quizMode==='langsung') setGradedMap(m=>{ const c={...m}; delete c[i]; return c; }); }}
+                          disabled={quizMode === 'akhir' && !!result}
                         />
                         {!graded && <p className="small" style={{ marginTop: 6 }}>Jawab singkat tapi jelas sesuai materi.</p>}
+                        {quizMode === 'langsung' && !per && (
+                          <button className="cb sm w" type="button" style={{ marginTop: 8 }} onClick={gradeOne} disabled={!String(answers[i]||'').trim()}>Cek jawaban</button>
+                        )}
                       </div>
                     ) : (
                       <div>
                         {(q.options || []).map((opt, oi) => {
                           let cls = 'op'
-                          if (graded) {
+                          const isGraded = !!per || (quizMode==='akhir' && !!result)
+                          const showAsChosen = oi === chosen
+                          if (isGraded) {
                             if (oi === q.answer_index) cls += ' ok'
-                            else if (oi === chosen) cls += ' bad'
-                          } else if (oi === chosen) cls += ' sel'
+                            else if (showAsChosen) cls += ' bad'
+                          } else if (showAsChosen) cls += ' sel'
                           return (
-                            <button key={oi} type="button" className={cls} onClick={() => !graded && setAnswers(a => ({ ...a, [i]: oi }))} disabled={graded}>
+                            <button key={oi} type="button" className={cls} disabled={quizMode==='akhir' && !!result} onClick={() => {
+                              if (quizMode === 'akhir' && result) return
+                              setAnswers(a => ({ ...a, [i]: oi }))
+                              if (quizMode === 'langsung') {
+                                const correct = oi === Number(q.answer_index)
+                                setGradedMap(m => ({ ...m, [i]: { type:'mc', correct, earned: correct ? pts : 0, points: pts, explanation: q.explanation || '', topic: q.topic || '' } }))
+                              }
+                            }}>
                               <span className="k">{String.fromCharCode(65 + oi)}</span>
                               <span>{opt}</span>
-                              {graded && oi === q.answer_index && <em style={{ color: '#1F6F64' }}>Benar</em>}
-                              {graded && oi === chosen && oi !== q.answer_index && <em style={{ color: '#B23B34' }}>Jawabanmu</em>}
+                              {isGraded && oi === q.answer_index && <em style={{ color: '#1F6F64' }}>Benar</em>}
+                              {isGraded && showAsChosen && oi !== q.answer_index && <em style={{ color: '#B23B34' }}>Jawabanmu</em>}
                             </button>
                           )
                         })}
                       </div>
                     )}
 
-                    {graded && per && (
-                      <div className="ex on" style={{ marginTop: 10 }}>
-                        <div className="h">
-                          <div className="c">{per.correct ? '✓' : '!'}</div>
-                          <h3>{per.correct ? 'Benar / Bagus' : 'Perlu diperbaiki'}</h3>
-                          <span className="badge" style={{ marginLeft: 'auto' }}>{Number(per.earned || 0)}/{Number(per.points || pts)} poin</span>
+                    {(per || (quizMode==='akhir' && result?.per?.[i])) && (() => {
+                      const pRes = per || result?.per?.[i]
+                      if (!pRes) return null
+                      return (
+                        <div className="ex on" style={{ marginTop: 10 }}>
+                          <div className="h">
+                            <div className="c">{pRes.correct ? '✓' : '!'}</div>
+                            <h3>{pRes.correct ? 'Benar / Bagus' : 'Perlu diperbaiki'}</h3>
+                            <span className="badge" style={{ marginLeft: 'auto' }}>{Number(pRes.earned || 0)}/{Number(pRes.points || pts)} poin</span>
+                          </div>
+                          {type === 'essay' ? (
+                            <div>
+                              {pRes.userAnswer ? <p style={{ marginTop: 6 }}><b>Jawabanmu:</b> {pRes.userAnswer}</p> : <p style={{ marginTop: 6 }}><b>Jawabanmu:</b> (kosong)</p>}
+                              {(pRes.sampleAnswer || q.sample_answer) && <p style={{ marginTop: 8 }}><b>Contoh jawaban:</b> {pRes.sampleAnswer || q.sample_answer}</p>}
+                              {(q.explanation) && <p style={{ marginTop: 8 }}><b>Catatan:</b> {q.explanation}</p>}
+                            </div>
+                          ) : (
+                            <p>{q.explanation}</p>
+                          )}
+                          {!pRes.correct && (
+                            <div style={{ marginTop: 12 }}>
+                              <button className="cb sm w" type="button" onClick={() => explainSimpler(i)} disabled={simpleLoading === i}>
+                                {simpleLoading === i ? 'Menjelaskan...' : 'Jelaskan lebih sederhana'}
+                              </button>
+                              {simpleExp[i] && (
+                                <div className="bx" style={{ marginTop: 10 }}>
+                                  <b>Penjelasan lebih sederhana</b>
+                                  <p style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{simpleExp[i]}</p>
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
-                        {type === 'essay' ? (
-                          <div>
-                            {per.userAnswer ? <p style={{ marginTop: 6 }}><b>Jawabanmu:</b> {per.userAnswer}</p> : <p style={{ marginTop: 6 }}><b>Jawabanmu:</b> (kosong)</p>}
-                            {per.sampleAnswer && <p style={{ marginTop: 8 }}><b>Contoh jawaban:</b> {per.sampleAnswer}</p>}
-                            {q.explanation && <p style={{ marginTop: 8 }}><b>Catatan:</b> {q.explanation}</p>}
-                          </div>
-                        ) : (
-                          <p>{q.explanation}</p>
-                        )}
-                        {!per.correct && (
-                          <div style={{ marginTop: 12 }}>
-                            <button className="cb sm w" type="button" onClick={() => explainSimpler(i)} disabled={simpleLoading === i}>
-                              {simpleLoading === i ? 'Menjelaskan...' : 'Jelaskan lebih sederhana'}
-                            </button>
-                            {simpleExp[i] && (
-                              <div className="bx" style={{ marginTop: 10 }}>
-                                <b>Penjelasan lebih sederhana</b>
-                                <p style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{simpleExp[i]}</p>
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    )}
+                      )
+                    })()}
                   </div>
                 )
               })}
 
               {!result ? (
                 <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <button className="cb" onClick={submitQuiz} disabled={loading === 'attempt'}>{loading === 'attempt' ? 'Menilai...' : 'Kumpulkan jawaban'}</button>
-                  <span className="small">Jawaban dan nilai akan disimpan.</span>
+                  <button className="cb" onClick={submitQuiz} disabled={loading === 'attempt'}>{loading === 'attempt' ? 'Menilai...' : (quizMode === 'langsung' ? 'Selesai & simpan nilai' : 'Kumpulkan jawaban')}</button>
+                  <span className="small">Jawaban dan nilai akan disimpan ke progres.</span>
                 </div>
               ) : (
                 <div className="ov">
@@ -351,7 +439,7 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
                     <h3 style={{ fontSize: 22 }}>Nilai kuis</h3>
                     <p className="muted">Nilai kamu <b>{result.score}</b> dari <b>{result.total}</b> poin ({Math.round((result.score / Math.max(1,result.total)) * 100)}%). {result.score === result.total ? 'Mantap, semua jawaban bagus!' : 'Lihat pembahasan di tiap soal, lalu ulangi topik yang masih lemah.'}</p>
                     <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-                      <button className="cb sm" onClick={() => { setAnswers({}); setResult(null); setSimpleExp({}); }}>Ulangi kuis ini</button>
+                      <button className="cb sm" onClick={() => { setAnswers({}); setResult(null); setSimpleExp({}); setGradedMap({}); }}>Ulangi kuis ini</button>
                       <button className="cb sm w" onClick={genQuiz} disabled={loading !== null}>Buat kuis baru</button>
                     </div>
                   </div>
@@ -373,17 +461,31 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
 
       {tab === 'flashcard' && (
         <div className="card white">
-          <div className="toprow" style={{ alignItems: 'center', marginBottom: 12 }}>
+          <div className="toprow" style={{ alignItems: 'flex-start', marginBottom: 12 }}>
             <div>
               <h2 style={{ fontSize: 22 }}>Flashcard</h2>
-              <p className="muted">Kartu istilah dan definisi dari materi.</p>
+              <p className="muted">Kartu belajar dari materi. Default: istilah → definisi.</p>
             </div>
             <button className="cb sm" onClick={genCards} disabled={loading !== null || !canUseText}>
               {loading === 'flashcards' ? 'Membuat...' : (cards ? 'Buat ulang flashcard' : 'Buat flashcard')}
             </button>
           </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12, marginBottom: 14 }}>
+            <label className="f" style={{ marginTop: 0 }}><span>Jenis kartu</span>
+              <select className="in" value={cardStyle} onChange={e => setCardStyle(e.target.value as any)}>
+                <option value="istilah">Istilah → definisi</option>
+                <option value="tanya_jawab">Tanya → jawab</option>
+                <option value="campuran">Campuran</option>
+              </select>
+            </label>
+            <label className="f" style={{ marginTop: 0 }}><span>Jumlah kartu</span>
+              <input className="in" type="number" min={4} max={30} value={cardCount} onChange={e => setCardCount(Math.max(4, Math.min(30, Number(e.target.value) || 10)))} />
+            </label>
+          </div>
+
           {loading === 'flashcards' && <p className="small"><span className="spin" style={{ verticalAlign: 'middle' }} /> AI sedang membuat flashcard...</p>}
-          {!cards && !loading && <div className="empty">Belum ada flashcard. Klik <b>Buat flashcard</b>.</div>}
+          {!cards && !loading && <div className="empty">Belum ada flashcard. Pilih pengaturan, lalu klik <b>Buat flashcard</b>.</div>}
           {cards && cards.length > 0 && (
             <div>
               <div className="qn" style={{ marginBottom: 8 }}>
@@ -392,7 +494,7 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
               </div>
               <button type="button" className={`fc ${flipped ? 'bk2' : ''}`} onClick={() => setFlipped(f => !f)} style={{ cursor: 'pointer', border: 0, width: '100%' }}>
                 <div>
-                  <small>{flipped ? 'Jawaban' : 'Istilah / Pertanyaan'}</small>
+                  <small>{flipped ? 'Definisi / Jawaban' : (cardStyle === 'tanya_jawab' ? 'Pertanyaan' : 'Istilah / Konsep')}</small>
                   <b style={{ fontSize: flipped ? 20 : 30 }}>{flipped ? cards[cardIdx].back : cards[cardIdx].front}</b>
                 </div>
               </button>
@@ -404,8 +506,7 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
           )}
         </div>
       )}
-
-      {tab === 'tutor' && (
+{tab === 'tutor' && (
         <div className="card white">
           <div className="toprow" style={{ alignItems: 'center', marginBottom: 12 }}>
             <div>
