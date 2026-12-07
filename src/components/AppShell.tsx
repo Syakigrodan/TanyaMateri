@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useState } from 'react'
+import { SidebarTutor } from '@/components/SidebarTutor'
 
 type Props = {
   name: string
@@ -28,11 +29,17 @@ function Icon({ name }: { name: string }) {
   return <svg {...common}><circle cx="12" cy="12" r="9"/></svg>
 }
 
+function getMaterialId(pathname: string): string | null {
+  const m = pathname.match(/^\/app\/material\/([^/]+)/)
+  return m?.[1] || null
+}
+
 export function AppShell({ name, email, children }: Props) {
   const pathname = usePathname()
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const initial = (name || email || 'U').trim()[0]?.toUpperCase() || 'U'
+  const materialId = getMaterialId(pathname)
 
   async function logout() {
     setBusy(true)
@@ -70,27 +77,7 @@ export function AppShell({ name, email, children }: Props) {
       </main>
 
       <aside className="chat">
-        <div className="ch">
-          <h3 style={{ color: 'var(--tx)', fontSize: 28 }}>Tanya tutor</h3>
-          <div className="dots" aria-hidden="true"><i /></div>
-        </div>
-        <div className="ctx">
-          <div><b>Mode tanya tutor</b><span>Buka materi lalu pakai tab &quot;Tanya Tutor&quot; untuk bertanya berdasarkan isi materi.</span></div>
-        </div>
-        <div className="msgs" style={{ paddingTop: 18 }}>
-          <div className="msg ai">Halo! Setelah kamu membuka materi, aku bisa menjawab pertanyaan hanya dari isi materi itu.</div>
-          <div className="msg ai">Contoh: &quot;Jelaskan bagian ini dengan lebih sederhana.&quot;</div>
-        </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '10px 0' }}>
-          <Link className="badge" href="/app/upload" style={{ textDecoration: 'none' }}>Unggah materi</Link>
-          <Link className="badge" href="/app/library" style={{ textDecoration: 'none' }}>Buka pustaka</Link>
-        </div>
-        <div className="comp" style={{ marginTop: 'auto' }}>
-          <textarea placeholder="Buka materi untuk mulai bertanya..." disabled style={{ opacity: .7 }} />
-          <button className="send" type="button" disabled aria-label="Kirim">
-            <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9z"/></svg>
-          </button>
-        </div>
+        <SidebarTutor materialId={materialId} />
         <div className="small" style={{ marginTop: 10 }}>Masuk sebagai <b>{email}</b></div>
       </aside>
     </div>

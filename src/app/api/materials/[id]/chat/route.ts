@@ -4,6 +4,24 @@ import { generate, friendlyAiError } from '@/lib/ai/provider'
 
 export const runtime = 'nodejs'
 
+export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+  try {
+    const ctx = await getOwnedMaterial(params.id)
+    if ('error' in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status })
+    const { supabase, material } = ctx
+    const { data, error } = await supabase
+      .from('chat_messages')
+      .select('id,role,content,created_at')
+      .eq('material_id', material.id)
+      .order('created_at', { ascending: true })
+      .limit(50)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ messages: data || [], material: { id: material.id, title: material.title } })
+  } catch (e: any) {
+    return NextResponse.json({ error: e?.message || 'Gagal memuat chat.' }, { status: 500 })
+  }
+}
+
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   try {
     const ctx = await getOwnedMaterial(params.id)
