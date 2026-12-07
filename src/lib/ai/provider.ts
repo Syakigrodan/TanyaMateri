@@ -181,3 +181,27 @@ export async function ocrImage(base64: string, mime: string): Promise<string> {
   }
   throw lastErr || new Error('OCR Gemini gagal di semua model.')
 }
+
+export function friendlyAiError(e: any): string {
+  const msg = String(e?.message || e || 'Terjadi kesalahan AI.')
+  const status = Number(e?.status || 0)
+  if (e?.name === 'TimeoutError' || /timeout|timed out|aborted/i.test(msg)) {
+    return 'Permintaan AI terlalu lama (timeout). Coba lagi, atau gunakan materi yang lebih pendek.'
+  }
+  if (status === 429 || /rate limit|quota|too many requests/i.test(msg)) {
+    return 'Batas pemakaian AI sedang tercapai. Sistem sudah mencoba model lain; tunggu sebentar lalu coba lagi.'
+  }
+  if (status === 401 || status === 403 || /api key|missing|unauthorized|forbidden/i.test(msg)) {
+    return 'Kunci API AI tidak valid atau belum dikonfigurasi. Cek GEMINI_API_KEY / GROQ_API_KEY di server.'
+  }
+  if (/not valid json|empty response/i.test(msg)) {
+    return 'AI mengembalikan jawaban yang tidak valid. Coba generate lagi.'
+  }
+  if (/GEMINI_API_KEY missing/i.test(msg) && /GROQ_API_KEY missing/i.test(msg)) {
+    return 'Belum ada API key AI yang dikonfigurasi.'
+  }
+  if (/missing/i.test(msg) && /GROQ_API_KEY|GEMINI_API_KEY/.test(msg)) {
+    return 'Konfigurasi AI belum lengkap di server. ' + msg
+  }
+  return msg.length > 220 ? msg.slice(0, 220) + '...' : msg
+}

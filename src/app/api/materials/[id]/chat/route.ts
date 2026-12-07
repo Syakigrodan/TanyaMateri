@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getOwnedMaterial, clampMaterialText } from '@/lib/material'
-import { generate } from '@/lib/ai/provider'
+import { generate, friendlyAiError } from '@/lib/ai/provider'
 
 export const runtime = 'nodejs'
 
@@ -12,11 +12,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     const body = await req.json().catch(() => ({}))
     const message = String(body?.message || '').trim()
     if (!message) return NextResponse.json({ error: 'Pesan kosong.' }, { status: 400 })
-    if (message.length > 2000) return NextResponse.json({ error: 'Pesan terlalu panjang.' }, { status: 400 })
+    if (message.length > 2000) return NextResponse.json({ error: 'Pesan terlalu panjang (maks 2000 karakter).' }, { status: 400 })
 
-    const text = clampMaterialText(material.extracted_text, 14000)
+    const text = clampMaterialText(material.extracted_text, 12000)
+    if (text.length < 30) return NextResponse.json({ error: 'Teks materi terlalu pendek untuk dijadikan konteks tanya jawab.' }, { status: 400 })
 
-    // load recent history
     const { data: history } = await supabase
       .from('chat_messages')
       .select('role,content')
@@ -44,14 +44,15 @@ ${text}`,
       temperature: 0.4,
     })
 
-    // persist both messages
-    await supabase.from('chat_messages').insert([
+    const safeReply = (reply || '').trim() || 'Maaf, saya tidak bisa menghasilkan jawaban saat ini. Coba lagi.'
+    const { error: insErr } = await supabase.from('chat_messages').insert([
       { material_id: material.id, user_id: user.id, role: 'user', content: message },
-      { material_id: material.id, user_id: user.id, role: 'assistant', content: reply },
+      { material_id: material.id, user_id: user.id, role: 'assistant', content: safeReply },
     ])
+    if (insErr) console.error('chat insert error', insErr.message)
 
-    return NextResponse.json({ reply, provider })
+    return NextResponse.json({ reply: safeReply, provider })
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'Gagal menjawab.' }, { status: 500 })
+    return NextResponse.json({ error: friendlyAiError(e) }, { status: 500 })
   }
 }

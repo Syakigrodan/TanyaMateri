@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { extractFromBuffer, extOf, supportedExt } from '@/lib/extract'
-import { ocrImage } from '@/lib/ai/provider'
+import { ocrImage, friendlyAiError } from '@/lib/ai/provider'
 import { randomUUID } from 'crypto'
 
 export const runtime = 'nodejs'
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
         try {
           extractedText = await ocrImage(extracted.imageBase64!, extracted.mime || 'image/png')
         } catch (e: any) {
-          return NextResponse.json({ error: `Gagal membaca teks dari gambar: ${e?.message || 'OCR error'}` }, { status: 500 })
+          return NextResponse.json({ error: `Gagal membaca teks dari gambar: ${friendlyAiError(e)}` }, { status: 500 })
         }
       } else {
         extractedText = extracted.text
@@ -108,10 +108,20 @@ export async function POST(req: NextRequest) {
       extracted_text: extractedText,
     }).select('id').single()
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    if (error) {
+      const msg = error.message || 'Gagal menyimpan materi.'
+      if (/relation .* does not exist|schema cache/i.test(msg)) {
+        return NextResponse.json({ error: 'Database belum disiapkan. Jalankan supabase/schema.sql di Supabase SQL Editor.' }, { status: 500 })
+      }
+      if (/row-level security|permission denied/i.test(msg)) {
+        return NextResponse.json({ error: 'Izin database ditolak (RLS). Pastikan schema.sql sudah dijalankan lengkap.' }, { status: 500 })
+      }
+      return NextResponse.json({ error: msg }, { status: 500 })
+    }
     return NextResponse.json({ id: data.id })
   } catch (e: any) {
     console.error('POST /api/materials error', e)
-    return NextResponse.json({ error: e?.message || 'Terjadi kesalahan server.' }, { status: 500 })
+    const msg = e?.message || 'Terjadi kesalahan server.'
+    return NextResponse.json({ error: msg }, { status: 500 })
   }
 }

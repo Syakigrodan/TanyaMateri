@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 
 type Material = { id: string; title: string; fileName: string | null; fileType: string | null; extractedText: string; createdAt: string }
 type Summary = { poin_utama: string[]; ringkasan: string; topik?: string[] } | null
@@ -26,6 +27,7 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
   initialMessages: Msg[]
   initialAttempts: Attempt[]
 }) {
+  const router = useRouter()
   const [tab, setTab] = useState<TabKey>('ringkasan')
   const [summary, setSummary] = useState<Summary>(initialSummary)
   const [quiz, setQuiz] = useState<Quiz>(initialQuiz)
@@ -36,6 +38,7 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
   const [loading, setLoading] = useState<string | null>(null)
   const [err, setErr] = useState<string>('')
   const [notice, setNotice] = useState<string>('')
+  const [deleting, setDeleting] = useState(false)
 
   // quiz state
   const [answers, setAnswers] = useState<Record<number, number>>({})
@@ -134,6 +137,21 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
     } finally { setLoading(null) }
   }
 
+  async function deleteMaterial() {
+    if (!confirm(`Hapus materi "${material.title}"? Ringkasan, kuis, flashcard, chat, dan progres terkait juga akan dihapus.`)) return
+    setErr(''); setNotice(''); setDeleting(true)
+    try {
+      const res = await fetch(`/api/materials/${material.id}`, { method: 'DELETE' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data?.error || 'Gagal menghapus materi.')
+      router.push('/app/library')
+      router.refresh()
+    } catch (e: any) {
+      setErr(e.message || 'Gagal menghapus materi.')
+      setDeleting(false)
+    }
+  }
+
   const weakTopics = useMemo(() => {
     const topics: string[] = []
     for (const a of attempts) {
@@ -145,7 +163,7 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
 
   return (
     <div>
-      <div className="toprow" style={{ marginBottom: 8 }}>
+      <div className="toprow" style={{ marginBottom: 8, alignItems: 'flex-start' }}>
         <div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 6 }}>
             <span className="pill">{(material.fileType || 'materi').toUpperCase()}</span>
@@ -154,6 +172,9 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
           <h1 style={{ fontSize: 30 }}>{material.title}</h1>
           <p className="sub">Pilih mode belajar. Semua jawaban AI dibatasi pada materi ini.</p>
         </div>
+        <button className="cb sm w" type="button" onClick={deleteMaterial} disabled={deleting || loading !== null} style={{ marginTop: 0, color: '#B23B34' }}>
+          {deleting ? 'Menghapus...' : 'Hapus materi'}
+        </button>
       </div>
 
       {!canUseText && <div className="warn" style={{ marginBottom: 12 }}>Teks materi kosong atau terlalu pendek. Coba unggah ulang file yang berisi teks.</div>}

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getOwnedMaterial, clampMaterialText } from '@/lib/material'
-import { generate, extractJson } from '@/lib/ai/provider'
+import { generate, extractJson, friendlyAiError } from '@/lib/ai/provider'
 
 export const runtime = 'nodejs'
 
@@ -9,8 +9,8 @@ export async function POST(_req: NextRequest, { params }: { params: { id: string
     const ctx = await getOwnedMaterial(params.id)
     if ('error' in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status })
     const { supabase, user, material } = ctx
-    const text = clampMaterialText(material.extracted_text)
-    if (text.length < 30) return NextResponse.json({ error: 'Teks materi terlalu pendek.' }, { status: 400 })
+    const text = clampMaterialText(material.extracted_text, 12000)
+    if (text.length < 30) return NextResponse.json({ error: 'Teks materi terlalu pendek untuk dibuat kuis.' }, { status: 400 })
 
     const { text: out, provider } = await generate({
       system: 'Kamu adalah asisten belajar. Buat soal hanya dari materi yang diberikan. Keluarkan JSON valid saja.',
@@ -38,7 +38,8 @@ ${text}`
       temperature: 0.4,
     })
 
-    const parsed = extractJson<any>(out)
+    let parsed: any = {}
+    try { parsed = extractJson<any>(out) } catch { parsed = {} }
     const questions = Array.isArray(parsed?.questions) ? parsed.questions : Array.isArray(parsed) ? parsed : []
     const cleaned = questions
       .filter((q: any) => q && q.question && Array.isArray(q.options) && q.options.length >= 2)
@@ -62,6 +63,6 @@ ${text}`
 
     return NextResponse.json({ quizId: data.id, questions: cleaned, provider })
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'Gagal membuat kuis.' }, { status: 500 })
+    return NextResponse.json({ error: friendlyAiError(e) }, { status: 500 })
   }
 }
