@@ -95,9 +95,9 @@ export default async function AppHome({ searchParams }: { searchParams: { q?: st
             <Link key={m.id} className="bkw" href={`/app/material/${m.id}`}>
               <div className="bk" style={{ ["--c" as any]: colorFor(m.file_type), ["--d" as any]: "rgba(0,0,0,.18)" }}>
                 <span className="f">{(m.file_type || 'FILE').toUpperCase()}</span>
-                <b>{m.title.length > 34 ? m.title.slice(0, 32) + '…' : m.title}</b>
+                <b>{m.title.length > 34 ? m.title.slice(0, 32) + '...' : m.title}</b>
               </div>
-              <b>{m.title.length > 28 ? m.title.slice(0, 26) + '…' : m.title}</b>
+              <b>{m.title.length > 28 ? m.title.slice(0, 26) + '...' : m.title}</b>
               <small>{fmtDate(m.created_at)}</small>
             </Link>
           ))}

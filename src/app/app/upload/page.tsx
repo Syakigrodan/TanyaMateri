@@ -24,10 +24,10 @@ export default function UploadPage() {
       if (file) fd.set('file', file)
       if (text.trim()) fd.set('text', text.trim())
       const res = await fetch('/api/materials', { method: 'POST', body: fd })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data?.error || 'Gagal mengunggah materi.')
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error((data as any)?.error || 'Gagal mengunggah materi.')
       setStatus('Berhasil! Membuka materi...')
-      router.push(`/app/material/${data.id}`)
+      router.push(`/app/material/${(data as any).id}`)
       router.refresh()
     } catch (e: any) {
       setErr(e?.message || 'Gagal mengunggah materi.')
@@ -58,7 +58,7 @@ export default function UploadPage() {
           <div style={{ marginTop: 18 }}>
             <div style={{ fontWeight: 700, marginBottom: 8, fontSize: 14 }}>File materi (opsional kalau isi teks)</div>
             <div className="drop">
-              <div className="big" style={{ fontSize: 28 }}>⬆</div>
+              <div className="big" style={{ fontSize: 28 }}>+</div>
               <p style={{ fontWeight: 700, fontSize: 18 }}>Pilih file materi</p>
               <p className="muted" style={{ marginTop: 4 }}>PDF, PPTX, DOCX, TXT/MD, atau foto (PNG/JPG/WEBP)</p>
               <div style={{ marginTop: 14 }}>
