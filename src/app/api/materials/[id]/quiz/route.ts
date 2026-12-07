@@ -16,19 +16,22 @@ export async function POST(_req: NextRequest, { params }: { params: { id: string
       system: 'Kamu adalah asisten belajar. Buat soal hanya dari materi yang diberikan. Keluarkan JSON valid saja.',
       messages: [{
         role: 'user',
-        content: `Buat kuis pilihan ganda dari materi berikut.
+        content: `Buat kuis dari materi berikut.
 
 Kembalikan JSON dengan format:
-{"questions":[{"question":"...","options":["A","B","C","D"],"answer_index":0,"explanation":"penjelasan singkat kenapa benar","topic":"nama topik"}]}
+{"questions":[
+  {"type":"mc","question":"...","options":["A","B","C","D"],"answer_index":0,"explanation":"penjelasan singkat","topic":"topik","points":10},
+  {"type":"essay","question":"...","sample_answer":"jawaban contoh singkat yang benar berdasarkan materi","explanation":"panduan penilaian singkat","topic":"topik","points":20}
+]}
 
 Aturan:
-- Tepat minimal 5 soal, maksimal 8 soal.
-- 4 opsi per soal.
-- answer_index adalah indeks 0-based dari opsi yang benar.
-- Pertanyaan dan penjelasan dalam Bahasa Indonesia.
-- Soal harus menguji pemahaman, bukan hal remeh.
-- explanation menjelaskan jawaban benar secara singkat.
-- topic adalah topik spesifik soal (untuk pelacakan topik lemah).
+- Total 5-7 soal: 4-5 soal pilihan ganda (type "mc") dan 1-2 soal esai (type "essay").
+- Soal pilihan ganda: 4 opsi, answer_index 0-based.
+- Soal esai: minta jawaban singkat/pemahaman (bukan hafalan panjang), sertakan sample_answer dan explanation sebagai rubrik.
+- Pertanyaan, opsi, dan penjelasan dalam Bahasa Indonesia.
+- Soal harus menguji pemahaman.
+- topic adalah topik spesifik soal.
+- points: MC = 10, Essay = 20.
 - Jangan mengarang di luar materi.
 
 MATERI:
@@ -42,17 +45,35 @@ ${text}`
     try { parsed = extractJson<any>(out) } catch { parsed = {} }
     const questions = Array.isArray(parsed?.questions) ? parsed.questions : Array.isArray(parsed) ? parsed : []
     const cleaned = questions
-      .filter((q: any) => q && q.question && Array.isArray(q.options) && q.options.length >= 2)
+      .filter((q: any) => q && q.question)
       .slice(0, 10)
-      .map((q: any) => ({
-        question: String(q.question),
-        options: q.options.slice(0, 4).map((o: any) => String(o)),
-        answer_index: Math.max(0, Math.min((q.options.length - 1), Number(q.answer_index) || 0)),
-        explanation: String(q.explanation || 'Lihat kembali materi terkait topik ini.'),
-        topic: String(q.topic || 'Topik terkait'),
-      }))
+      .map((q: any) => {
+        const type = q?.type === 'essay' ? 'essay' : 'mc'
+        if (type === 'essay') {
+          return {
+            type: 'essay',
+            question: String(q.question),
+            sample_answer: String(q.sample_answer || q.answer || ''),
+            explanation: String(q.explanation || 'Jawab sesuai poin penting dari materi.'),
+            topic: String(q.topic || 'Topik terkait'),
+            points: Number(q.points) > 0 ? Number(q.points) : 20,
+          }
+        }
+        const options = Array.isArray(q.options) ? q.options.slice(0, 4).map((o: any) => String(o)) : []
+        return {
+          type: 'mc',
+          question: String(q.question),
+          options: options.length >= 2 ? options : ['A', 'B', 'C', 'D'],
+          answer_index: Math.max(0, Math.min((options.length || 4) - 1, Number(q.answer_index) || 0)),
+          explanation: String(q.explanation || 'Lihat kembali materi terkait topik ini.'),
+          topic: String(q.topic || 'Topik terkait'),
+          points: Number(q.points) > 0 ? Number(q.points) : 10,
+        }
+      })
+      .filter((q: any) => q.type === 'essay' || (Array.isArray(q.options) && q.options.length >= 2))
 
-    if (cleaned.length < 3) return NextResponse.json({ error: 'AI gagal membuat kuis yang valid. Coba lagi.' }, { status: 500 })
+    const mcCount = cleaned.filter((q: any) => q.type === 'mc').length
+    if (cleaned.length < 3 || mcCount < 2) return NextResponse.json({ error: 'AI gagal membuat kuis yang valid. Coba lagi.' }, { status: 500 })
 
     const { data, error } = await supabase.from('quizzes').insert({
       material_id: material.id,

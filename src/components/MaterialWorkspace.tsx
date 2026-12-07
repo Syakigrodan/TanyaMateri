@@ -5,7 +5,16 @@ import { useRouter } from 'next/navigation'
 
 type Material = { id: string; title: string; fileName: string | null; fileType: string | null; extractedText: string; createdAt: string }
 type Summary = { poin_utama: string[]; ringkasan: string; topik?: string[] } | null
-type QuizQ = { question: string; options: string[]; answer_index: number; explanation: string; topic?: string }
+type QuizQ = {
+  type?: 'mc' | 'essay'
+  question: string
+  options?: string[]
+  answer_index?: number
+  explanation: string
+  topic?: string
+  points?: number
+  sample_answer?: string
+}
 type Quiz = { id: string; questions: QuizQ[] } | null
 type Flashcard = { front: string; back: string }
 type Msg = { id?: string; role: 'user' | 'assistant'; content: string }
@@ -41,8 +50,8 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
   const [deleting, setDeleting] = useState(false)
 
   // quiz state
-  const [answers, setAnswers] = useState<Record<number, number>>({})
-  const [result, setResult] = useState<{ score: number; total: number; per: { correct: boolean; explanation: string; topic?: string }[] } | null>(null)
+  const [answers, setAnswers] = useState<Record<number, number | string>>({})
+  const [result, setResult] = useState<{ score: number; total: number; per: any[] } | null>(null)
   const [simpleExp, setSimpleExp] = useState<Record<number, string>>({})
   const [simpleLoading, setSimpleLoading] = useState<number | null>(null)
 
@@ -110,11 +119,18 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
     const q = quiz.questions[i]
     setSimpleLoading(i)
     try {
+      const type = q.type === 'essay' ? 'essay' : 'mc'
+      const userAnswer = type === 'essay'
+        ? String(answers[i] ?? '')
+        : String(q.options?.[Number(answers[i])] ?? '')
+      const correctAnswer = type === 'essay'
+        ? String(q.sample_answer || q.explanation || '')
+        : String(q.options?.[Number(q.answer_index)] ?? '')
       const data = await postJson(`/api/materials/${material.id}/explain`, {
         question: q.question,
-        options: q.options,
-        userAnswer: q.options[answers[i]] ?? '',
-        correctAnswer: q.options[q.answer_index],
+        options: q.options || [],
+        userAnswer,
+        correctAnswer,
         topic: q.topic || q.question,
       })
       setSimpleExp(prev => ({ ...prev, [i]: data.explanation }))
@@ -219,53 +235,89 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
         </div>
       )}
 
+
       {tab === 'kuis' && (
         <div className="card white">
           <div className="toprow" style={{ alignItems: 'center', marginBottom: 12 }}>
             <div>
               <h2 style={{ fontSize: 22 }}>Kuis</h2>
-              <p className="muted">Minimal 5 soal pilihan ganda dari materi.</p>
+              <p className="muted">Soal pilihan ganda dan esai dari materi ini. Lihat poin per soal dan nilai akhirnya.</p>
             </div>
             <button className="cb sm" onClick={genQuiz} disabled={loading !== null || !canUseText}>
               {loading === 'quiz' ? 'Membuat...' : (quiz ? 'Buat kuis baru' : 'Buat kuis')}
             </button>
           </div>
           {loading === 'quiz' && <p className="small"><span className="spin" style={{ verticalAlign: 'middle' }} /> AI sedang membuat soal...</p>}
-          {!quiz && !loading && <div className="empty">Belum ada kuis. Klik <b>Buat kuis</b>.</div>}
+          {!quiz && !loading && <div className="empty">Belum ada kuis. Klik <b>Buat kuis</b> untuk mulai.</div>}
+
           {quiz && (
-            <div>
+            <div style={{ marginTop: 10 }}>
+              {(() => {
+                const totalPoints = quiz.questions.reduce((s, q) => s + (Number(q.points) > 0 ? Number(q.points) : ((q.type === 'essay' ? 20 : 10))), 0)
+                return <div className="small" style={{ marginBottom: 12 }}>Total {quiz.questions.length} soal • {totalPoints} poin</div>
+              })()}
               {quiz.questions.map((q, i) => {
                 const chosen = answers[i]
-                const graded = !!result
                 const per = result?.per?.[i]
+                const graded = !!result
+                const type = q.type === 'essay' ? 'essay' : 'mc'
+                const pts = Number(q.points) > 0 ? Number(q.points) : (type === 'essay' ? 20 : 10)
                 return (
                   <div key={i} style={{ marginBottom: 22, paddingBottom: 18, borderBottom: '1px solid #EFE6DE' }}>
-                    <div className="qn"><span>Soal {i + 1} dari {quiz.questions.length}</span>{q.topic && <span className="badge">{q.topic}</span>}</div>
-                    <div className="q" style={{ fontSize: 18, margin: '10px 0 12px' }}>{q.question}</div>
-                    <div>
-                      {q.options.map((opt, oi) => {
-                        let cls = 'op'
-                        if (graded) {
-                          if (oi === q.answer_index) cls += ' ok'
-                          else if (oi === chosen) cls += ' bad'
-                        } else if (oi === chosen) cls += ' sel'
-                        return (
-                          <button key={oi} type="button" className={cls} onClick={() => !graded && setAnswers(a => ({ ...a, [i]: oi }))} disabled={graded}>
-                            <span className="k">{String.fromCharCode(65 + oi)}</span>
-                            <span>{opt}</span>
-                            {graded && oi === q.answer_index && <em style={{ color: '#1F6F64' }}>Benar</em>}
-                            {graded && oi === chosen && oi !== q.answer_index && <em style={{ color: '#B23B34' }}>Jawabanmu</em>}
-                          </button>
-                        )
-                      })}
+                    <div className="qn">
+                      <span>Soal {i + 1} dari {quiz.questions.length} • {type === 'essay' ? 'Esai' : 'Pilihan ganda'} • {pts} poin</span>
+                      {q.topic && <span className="badge">{q.topic}</span>}
                     </div>
+                    <div className="q" style={{ fontSize: 18, margin: '10px 0 12px' }}>{q.question}</div>
+
+                    {type === 'essay' ? (
+                      <div>
+                        <textarea
+                          className="in"
+                          style={{ minHeight: 110 }}
+                          placeholder="Tulis jawabanmu di sini..."
+                          value={typeof chosen === 'string' ? chosen : ''}
+                          onChange={(e) => !graded && setAnswers(a => ({ ...a, [i]: e.target.value }))}
+                          disabled={graded}
+                        />
+                        {!graded && <p className="small" style={{ marginTop: 6 }}>Jawab singkat tapi jelas sesuai materi.</p>}
+                      </div>
+                    ) : (
+                      <div>
+                        {(q.options || []).map((opt, oi) => {
+                          let cls = 'op'
+                          if (graded) {
+                            if (oi === q.answer_index) cls += ' ok'
+                            else if (oi === chosen) cls += ' bad'
+                          } else if (oi === chosen) cls += ' sel'
+                          return (
+                            <button key={oi} type="button" className={cls} onClick={() => !graded && setAnswers(a => ({ ...a, [i]: oi }))} disabled={graded}>
+                              <span className="k">{String.fromCharCode(65 + oi)}</span>
+                              <span>{opt}</span>
+                              {graded && oi === q.answer_index && <em style={{ color: '#1F6F64' }}>Benar</em>}
+                              {graded && oi === chosen && oi !== q.answer_index && <em style={{ color: '#B23B34' }}>Jawabanmu</em>}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+
                     {graded && per && (
                       <div className="ex on" style={{ marginTop: 10 }}>
                         <div className="h">
                           <div className="c">{per.correct ? '✓' : '!'}</div>
-                          <h3>{per.correct ? 'Benar' : 'Belum tepat'}</h3>
+                          <h3>{per.correct ? 'Benar / Bagus' : 'Perlu diperbaiki'}</h3>
+                          <span className="badge" style={{ marginLeft: 'auto' }}>{Number(per.earned || 0)}/{Number(per.points || pts)} poin</span>
                         </div>
-                        <p>{q.explanation}</p>
+                        {type === 'essay' ? (
+                          <div>
+                            {per.userAnswer ? <p style={{ marginTop: 6 }}><b>Jawabanmu:</b> {per.userAnswer}</p> : <p style={{ marginTop: 6 }}><b>Jawabanmu:</b> (kosong)</p>}
+                            {per.sampleAnswer && <p style={{ marginTop: 8 }}><b>Contoh jawaban:</b> {per.sampleAnswer}</p>}
+                            {q.explanation && <p style={{ marginTop: 8 }}><b>Catatan:</b> {q.explanation}</p>}
+                          </div>
+                        ) : (
+                          <p>{q.explanation}</p>
+                        )}
                         {!per.correct && (
                           <div style={{ marginTop: 12 }}>
                             <button className="cb sm w" type="button" onClick={() => explainSimpler(i)} disabled={simpleLoading === i}>
@@ -288,16 +340,16 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
               {!result ? (
                 <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                   <button className="cb" onClick={submitQuiz} disabled={loading === 'attempt'}>{loading === 'attempt' ? 'Menilai...' : 'Kumpulkan jawaban'}</button>
-                  <span className="small">Jawaban dan skor akan disimpan.</span>
+                  <span className="small">Jawaban dan nilai akan disimpan.</span>
                 </div>
               ) : (
                 <div className="ov">
-                  <div className="pie" style={{ background: `conic-gradient(var(--te) ${Math.round((result.score / result.total) * 100)}%, #fff 0)` }}>
-                    <span>{result.score}/{result.total}</span>
+                  <div className="pie" style={{ background: `conic-gradient(var(--te) ${Math.round((result.score / Math.max(1,result.total)) * 100)}%, #fff 0)` }}>
+                    <span>{Math.round((result.score / Math.max(1,result.total)) * 100)}</span>
                   </div>
                   <div>
-                    <h3 style={{ fontSize: 22 }}>Hasil kuis</h3>
-                    <p className="muted">Skor kamu {result.score} dari {result.total}. {result.score === result.total ? 'Mantap, semua benar!' : 'Lihat penjelasan dan coba pahami topik yang masih lemah.'}</p>
+                    <h3 style={{ fontSize: 22 }}>Nilai kuis</h3>
+                    <p className="muted">Nilai kamu <b>{result.score}</b> dari <b>{result.total}</b> poin ({Math.round((result.score / Math.max(1,result.total)) * 100)}%). {result.score === result.total ? 'Mantap, semua jawaban bagus!' : 'Lihat pembahasan di tiap soal, lalu ulangi topik yang masih lemah.'}</p>
                     <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
                       <button className="cb sm" onClick={() => { setAnswers({}); setResult(null); setSimpleExp({}); }}>Ulangi kuis ini</button>
                       <button className="cb sm w" onClick={genQuiz} disabled={loading !== null}>Buat kuis baru</button>

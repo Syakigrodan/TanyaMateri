@@ -4,8 +4,10 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 
 type Msg = { role: 'user' | 'assistant'; content: string }
+type RecentMat = { id: string; title: string; file_type?: string | null }
 
 export function SidebarTutor({ materialId }: { materialId: string | null }) {
+  const [recent, setRecent] = useState<RecentMat[]>([])
   const [messages, setMessages] = useState<Msg[]>([])
   const [title, setTitle] = useState('')
   const [draft, setDraft] = useState('')
@@ -17,6 +19,13 @@ export function SidebarTutor({ materialId }: { materialId: string | null }) {
   useEffect(() => {
     if (!materialId) {
       setMessages([]); setTitle(''); setErr(''); setDraft('')
+      fetch('/api/materials')
+        .then((r) => r.json())
+        .then((d) => {
+          const items = Array.isArray(d?.materials) ? d.materials.slice(0, 4) : []
+          setRecent(items)
+        })
+        .catch(() => {})
       return
     }
     let cancelled = false
@@ -69,7 +78,7 @@ export function SidebarTutor({ materialId }: { materialId: string | null }) {
     return (
       <>
         <div className="ch">
-          <h3 style={{ color: 'var(--tx)', fontSize: 28 }}>Tanya tutor</h3>
+          <h3 style={{ color: 'var(--tx)', fontSize: 28 }}>Tanya Tutor</h3>
           <div className="dots" aria-hidden="true"><i /></div>
         </div>
         <div className="ctx">
@@ -79,6 +88,18 @@ export function SidebarTutor({ materialId }: { materialId: string | null }) {
           <div className="msg ai">Halo! Buka materi, lalu aku bisa menjawab pertanyaan hanya dari isi materi itu.</div>
           <div className="msg ai">Contoh: &quot;Jelaskan bagian ini dengan lebih sederhana.&quot;</div>
         </div>
+        {recent.length > 0 && (
+          <div style={{ margin: '10px 0 6px' }}>
+            <p style={{ fontWeight: 700, fontSize: 14, margin: '0 0 8px', color: 'var(--tx)' }}>Materi terbaru</p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {recent.map((m) => (
+                <Link key={m.id} href={`/app/material/${m.id}`} style={{ textDecoration: 'none', padding: '10px 12px', borderRadius: 12, background: '#fff', border: '1px solid #EFE6DE', color: 'var(--tx)', fontSize: 14, fontWeight: 600 }}>
+                  {m.title.length > 42 ? m.title.slice(0, 40) + '...' : m.title}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '10px 0' }}>
           <Link className="badge" href="/app/upload" style={{ textDecoration: 'none' }}>Unggah materi</Link>
           <Link className="badge" href="/app/library" style={{ textDecoration: 'none' }}>Buka pustaka</Link>
@@ -96,7 +117,7 @@ export function SidebarTutor({ materialId }: { materialId: string | null }) {
   return (
     <>
       <div className="ch">
-        <h3 style={{ color: 'var(--tx)', fontSize: 28 }}>Tanya tutor</h3>
+        <h3 style={{ color: 'var(--tx)', fontSize: 28 }}>Tanya Tutor</h3>
         <div className="dots" aria-hidden="true"><i /></div>
       </div>
       <div className="ctx">
