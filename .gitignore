@@ -7,3 +7,9 @@
 .DS_Store
 .vercel
 .supabase
+
+# alat bantu lokal (prototype/design scripts) - jangan dipush
+/prototype/
+/tools/
+/tests/
+/.superpowers/
