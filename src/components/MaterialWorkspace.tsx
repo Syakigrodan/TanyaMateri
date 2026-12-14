@@ -6,14 +6,16 @@ import { useRouter } from 'next/navigation'
 type Material = { id: string; title: string; fileName: string | null; fileType: string | null; extractedText: string; createdAt: string }
 type Summary = { poin_utama: string[]; ringkasan: string; topik?: string[] } | null
 type QuizQ = {
-  type?: 'mc' | 'essay'
+  type?: 'mc' | 'essay' | 'true_false' | 'short_answer'
   question: string
   options?: string[]
   answer_index?: number
+  answer?: boolean
   explanation: string
   topic?: string
   points?: number
   sample_answer?: string
+  keywords?: string[]
 }
 type Quiz = { id: string; questions: QuizQ[] } | null
 type Flashcard = { front: string; back: string }
@@ -27,6 +29,36 @@ const tabs = [
   { key: 'tutor', label: 'Tanya Tutor' },
 ] as const
 type TabKey = typeof tabs[number]['key']
+
+function pointsOf(q: QuizQ) {
+  return Number(q.points) > 0 ? Number(q.points) : (q.type === 'essay' ? 20 : 10)
+}
+
+function normalizeAnswerText(s: string) {
+  return (s || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\u00C0-\u024F\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+// Local approximation of the server short_answer rule so feedback is instant in mode "langsung".
+// The authoritative score still comes from the submit API (result.per overrides gradedMap).
+function localCheckShortAnswer(answer: string, sampleAnswer: string, keywords?: string[]) {
+  const answerNorm = normalizeAnswerText(answer)
+  if (!answerNorm) return false
+  const sampleNorm = normalizeAnswerText(sampleAnswer || '')
+  if (sampleNorm && answerNorm.includes(sampleNorm)) return true
+  const tokens = (keywords && keywords.length ? keywords : (sampleAnswer || '').split(/\s+/))
+    .map(normalizeAnswerText)
+    .flatMap(k => k.split(' '))
+    .filter(k => k.length > 2)
+  if (tokens.length === 0) return false
+  const answerTokens = answerNorm.split(' ').filter(Boolean)
+  const hits = tokens.filter(k => answerTokens.includes(k)).length
+  return hits / tokens.length >= 0.5
+}
 
 export function MaterialWorkspace({ material, initialSummary, initialQuiz, initialFlashcards, initialMessages, initialAttempts }: {
   material: Material
@@ -53,13 +85,13 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
   const [summaryDepth, setSummaryDepth] = useState<'singkat'|'sedang'|'lengkap'>('sedang')
   const [summaryFormat, setSummaryFormat] = useState<'paragraf_poin'|'poin'|'peta_konsep'>('paragraf_poin')
   const [quizCount, setQuizCount] = useState<number>(5)
-  const [quizType, setQuizType] = useState<'campuran'|'mc'|'essay'>('campuran')
+  const [quizType, setQuizType] = useState<'campuran'|'mc'|'essay'|'true_false'|'short_answer'>('campuran')
   const [quizMode, setQuizMode] = useState<'langsung'|'akhir'>('langsung')
   const [cardCount, setCardCount] = useState<number>(10)
   const [cardStyle, setCardStyle] = useState<'istilah'|'tanya_jawab'|'campuran'>('istilah')
 
   // quiz state
-  const [answers, setAnswers] = useState<Record<number, number | string>>({})
+  const [answers, setAnswers] = useState<Record<number, number | string | boolean>>({})
   const [result, setResult] = useState<{ score: number; total: number; per: any[] } | null>(null)
   const [gradedMap, setGradedMap] = useState<Record<number, any>>({})
   const [simpleExp, setSimpleExp] = useState<Record<number, string>>({})
@@ -94,9 +126,9 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
   async function genQuiz() {
     setErr(''); setNotice(''); setLoading('quiz')
     try {
-      const data = await postJson(`/api/materials/${material.id}/quiz`)
+      const data = await postJson(`/api/materials/${material.id}/quiz`, { count: quizCount, type: quizType })
       setQuiz({ id: data.quizId, questions: data.questions })
-      setAnswers({}); setResult(null); setSimpleExp({})
+      setAnswers({}); setResult(null); setSimpleExp({}); setGradedMap({})
       setNotice(`Kuis dibuat (${data.provider || 'AI'}).`)
     } catch (e: any) { setErr(e.message) } finally { setLoading(null) }
   }
@@ -113,6 +145,7 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
 
   async function submitQuiz() {
     if (!quiz) return
+    // Note: boolean `false` is a valid true/false answer, so only undefined/empty string count as unanswered.
     const unanswered = quiz.questions.findIndex((_, i) => answers[i] === undefined || answers[i] === '')
     if (unanswered !== -1) { setErr(`Jawab dulu soal nomor ${unanswered + 1}.`); return }
     setErr(''); setLoading('attempt')
@@ -132,16 +165,25 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
     const q = quiz.questions[i]
     setSimpleLoading(i)
     try {
-      const type = q.type === 'essay' ? 'essay' : 'mc'
-      const userAnswer = type === 'essay'
-        ? String(answers[i] ?? '')
-        : String(q.options?.[Number(answers[i])] ?? '')
-      const correctAnswer = type === 'essay'
-        ? String(q.sample_answer || q.explanation || '')
-        : String(q.options?.[Number(q.answer_index)] ?? '')
+      const qt = q.type === 'essay' || q.type === 'true_false' || q.type === 'short_answer' ? q.type : 'mc'
+      let userAnswer = ''
+      let correctAnswer = ''
+      let options: string[] = q.options || []
+      if (qt === 'mc') {
+        userAnswer = String(q.options?.[Number(answers[i])] ?? '')
+        correctAnswer = String(q.options?.[Number(q.answer_index)] ?? '')
+      } else if (qt === 'true_false') {
+        const ua = answers[i]
+        userAnswer = typeof ua === 'boolean' ? (ua ? 'Benar' : 'Salah') : ''
+        correctAnswer = q.answer ? 'Benar' : 'Salah'
+        options = ['Benar', 'Salah']
+      } else {
+        userAnswer = String(answers[i] ?? '')
+        correctAnswer = String(q.sample_answer || q.explanation || '')
+      }
       const data = await postJson(`/api/materials/${material.id}/explain`, {
         question: q.question,
-        options: q.options || [],
+        options,
         userAnswer,
         correctAnswer,
         topic: q.topic || q.question,
@@ -290,9 +332,11 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
             </label>
             <label className="f" style={{ marginTop: 0 }}><span>Tipe soal</span>
               <select className="in" value={quizType} onChange={e => setQuizType(e.target.value as any)}>
-                <option value="campuran">Campuran (PG + esai)</option>
+                <option value="campuran">Campuran (PG + esai + variasi)</option>
                 <option value="mc">Pilihan ganda saja</option>
                 <option value="essay">Esai saja</option>
+                <option value="true_false">Benar / Salah saja</option>
+                <option value="short_answer">Isian singkat saja</option>
               </select>
             </label>
             <label className="f" style={{ marginTop: 0 }}><span>Mode jawaban</span>
@@ -303,21 +347,24 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
             </label>
           </div>
 
+          <p className="small" style={{ marginTop: -4, marginBottom: 14 }}>Soal dibuat dari materi ini. Mode langsung memberi umpan balik per soal; nilai akhir tetap dihitung saat kuis diselesaikan.</p>
+
           {loading === 'quiz' && <p className="small"><span className="spin" style={{ verticalAlign: 'middle' }} /> AI sedang membuat soal...</p>}
           {!quiz && !loading && <div className="empty">Belum ada kuis. Pilih pengaturan, lalu klik <b>Buat kuis</b>.</div>}
 
           {quiz && (
             <div style={{ marginTop: 10 }}>
               {(() => {
-                const totalPoints = quiz.questions.reduce((s, q) => s + (Number(q.points) > 0 ? Number(q.points) : ((q.type === 'essay' ? 20 : 10))), 0)
+                const totalPoints = quiz.questions.reduce((s, q) => s + pointsOf(q), 0)
                 return <div className="small" style={{ marginBottom: 12 }}>Total {quiz.questions.length} soal • {totalPoints} poin • Mode: {quizMode === 'langsung' ? 'langsung per soal' : 'kumpulkan di akhir'}</div>
               })()}
               {quiz.questions.map((q, i) => {
                 const chosen = answers[i]
                 const per = (quizMode === 'langsung' ? gradedMap[i] : result?.per?.[i])
                 const graded = !!per || (quizMode === 'akhir' && !!result)
-                const type = q.type === 'essay' ? 'essay' : 'mc'
-                const pts = Number(q.points) > 0 ? Number(q.points) : (type === 'essay' ? 20 : 10)
+                const type = q.type === 'essay' || q.type === 'true_false' || q.type === 'short_answer' ? q.type : 'mc'
+                const pts = pointsOf(q)
+                const typeLabel = type === 'essay' ? 'Esai' : type === 'true_false' ? 'Benar / Salah' : type === 'short_answer' ? 'Isian singkat' : 'Pilihan ganda'
 
                 function gradeOne() {
                   if (type === 'essay') {
@@ -328,6 +375,10 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
                     else if (ans.length > 0) earned = Math.round(pts * 0.4)
                     const correct = earned >= Math.round(pts * 0.7)
                     setGradedMap(m => ({ ...m, [i]: { type:'essay', correct, earned, points: pts, userAnswer: ans, sampleAnswer: q.sample_answer || '', explanation: q.explanation || '', topic: q.topic || '' } }))
+                  } else if (type === 'short_answer') {
+                    const ans = String(answers[i] ?? '').trim()
+                    const correct = localCheckShortAnswer(ans, q.sample_answer || '', q.keywords)
+                    setGradedMap(m => ({ ...m, [i]: { type:'short_answer', correct, earned: correct ? pts : 0, points: pts, userAnswer: ans, sampleAnswer: q.sample_answer || '', keywords: q.keywords || [], explanation: q.explanation || '', topic: q.topic || '' } }))
                   } else {
                     const correct = Number(answers[i]) === Number(q.answer_index)
                     setGradedMap(m => ({ ...m, [i]: { type:'mc', correct, earned: correct ? pts : 0, points: pts, explanation: q.explanation || '', topic: q.topic || '' } }))
@@ -337,7 +388,7 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
                 return (
                   <div key={i} style={{ marginBottom: 22, paddingBottom: 18, borderBottom: '1px solid #EFE6DE' }}>
                     <div className="qn">
-                      <span>Soal {i + 1} dari {quiz.questions.length} • {type === 'essay' ? 'Esai' : 'Pilihan ganda'} • {pts} poin</span>
+                      <span>Soal {i + 1} dari {quiz.questions.length} • {typeLabel} • {pts} poin</span>
                       {q.topic && <span className="badge">{q.topic}</span>}
                     </div>
                     <div className="q" style={{ fontSize: 18, margin: '10px 0 12px' }}>{q.question}</div>
@@ -353,6 +404,48 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
                           disabled={quizMode === 'akhir' && !!result}
                         />
                         {!graded && <p className="small" style={{ marginTop: 6 }}>Jawab singkat tapi jelas sesuai materi.</p>}
+                        {quizMode === 'langsung' && !per && (
+                          <button className="cb sm w" type="button" style={{ marginTop: 8 }} onClick={gradeOne} disabled={!String(answers[i]||'').trim()}>Cek jawaban</button>
+                        )}
+                      </div>
+                    ) : type === 'true_false' ? (
+                      <div>
+                        {[{ value: true, label: 'Benar', key: 'B' }, { value: false, label: 'Salah', key: 'S' }].map(({ value: v, label, key }) => {
+                          let cls = 'op'
+                          const isGraded = !!per || (quizMode==='akhir' && !!result)
+                          const showAsChosen = chosen === v
+                          if (isGraded) {
+                            if (v === !!q.answer) cls += ' ok'
+                            else if (showAsChosen) cls += ' bad'
+                          } else if (showAsChosen) cls += ' sel'
+                          return (
+                            <button key={label} type="button" className={cls} disabled={quizMode==='akhir' && !!result} onClick={() => {
+                              if (quizMode === 'akhir' && result) return
+                              setAnswers(a => ({ ...a, [i]: v }))
+                              if (quizMode === 'langsung') {
+                                const correct = v === !!q.answer
+                                setGradedMap(m => ({ ...m, [i]: { type:'true_false', correct, earned: correct ? pts : 0, points: pts, userAnswer: v, answer: !!q.answer, explanation: q.explanation || '', topic: q.topic || '' } }))
+                              }
+                            }}>
+                              <span className="k">{key}</span>
+                              <span>{label}</span>
+                              {isGraded && v === !!q.answer && <em style={{ color: '#1F6F64' }}>Benar</em>}
+                              {isGraded && showAsChosen && v !== !!q.answer && <em style={{ color: '#B23B34' }}>Jawabanmu</em>}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    ) : type === 'short_answer' ? (
+                      <div>
+                        <input
+                          className="in"
+                          type="text"
+                          placeholder="Tulis jawaban singkat..."
+                          value={typeof chosen === 'string' ? chosen : ''}
+                          onChange={(e) => { if (graded && quizMode==='akhir') return; setAnswers(a => ({ ...a, [i]: e.target.value })); if(quizMode==='langsung') setGradedMap(m=>{ const c={...m}; delete c[i]; return c; }); }}
+                          disabled={quizMode === 'akhir' && !!result}
+                        />
+                        {!graded && <p className="small" style={{ marginTop: 6 }}>Jawab dengan satu istilah atau frasa singkat.</p>}
                         {quizMode === 'langsung' && !per && (
                           <button className="cb sm w" type="button" style={{ marginTop: 8 }} onClick={gradeOne} disabled={!String(answers[i]||'').trim()}>Cek jawaban</button>
                         )}
@@ -389,6 +482,8 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
                     {(per || (quizMode==='akhir' && result?.per?.[i])) && (() => {
                       const pRes = per || result?.per?.[i]
                       if (!pRes) return null
+                      const pType = pRes.type === 'essay' || pRes.type === 'true_false' || pRes.type === 'short_answer' ? pRes.type : 'mc'
+                      const chosenBool = typeof pRes.userAnswer === 'boolean' ? pRes.userAnswer : typeof chosen === 'boolean' ? chosen : null
                       return (
                         <div className="ex on" style={{ marginTop: 10 }}>
                           <div className="h">
@@ -396,10 +491,16 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
                             <h3>{pRes.correct ? 'Benar / Bagus' : 'Perlu diperbaiki'}</h3>
                             <span className="badge" style={{ marginLeft: 'auto' }}>{Number(pRes.earned || 0)}/{Number(pRes.points || pts)} poin</span>
                           </div>
-                          {type === 'essay' ? (
+                          {pType === 'essay' || pType === 'short_answer' ? (
                             <div>
                               {pRes.userAnswer ? <p style={{ marginTop: 6 }}><b>Jawabanmu:</b> {pRes.userAnswer}</p> : <p style={{ marginTop: 6 }}><b>Jawabanmu:</b> (kosong)</p>}
                               {(pRes.sampleAnswer || q.sample_answer) && <p style={{ marginTop: 8 }}><b>Contoh jawaban:</b> {pRes.sampleAnswer || q.sample_answer}</p>}
+                              {(q.explanation) && <p style={{ marginTop: 8 }}><b>Catatan:</b> {q.explanation}</p>}
+                            </div>
+                          ) : pType === 'true_false' ? (
+                            <div>
+                              <p style={{ marginTop: 6 }}><b>Jawaban benar:</b> {(typeof pRes.answer === 'boolean' ? pRes.answer : !!q.answer) ? 'Benar' : 'Salah'}</p>
+                              <p style={{ marginTop: 6 }}><b>Jawabanmu:</b> {chosenBool === null ? '(kosong)' : chosenBool ? 'Benar' : 'Salah'}</p>
                               {(q.explanation) && <p style={{ marginTop: 8 }}><b>Catatan:</b> {q.explanation}</p>}
                             </div>
                           ) : (
