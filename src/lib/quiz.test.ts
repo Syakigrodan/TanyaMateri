@@ -83,3 +83,13 @@ test('normalizeQuestion accepts short_answer with keywords array', () => {
   assert.equal(q?.type, 'short_answer')
   assert.ok((q?.keywords?.length || 0) >= 1)
 })
+
+test('gradeAnswer short_answer 0.7 tier counts as correct (ruling)', () => {
+  const q = normalizeQuestion({ type:'short_answer', question:'Apa itu SQL?', sample_answer:'Structured Query Language', keywords:['structured','query','language'], explanation:'e', topic:'db', points:10 }, 'campuran')!
+  const mid = gradeAnswer(q, 'structured') // 1/3 keyword hits => 0.7 tier
+  assert.equal(mid.earned, 7)
+  assert.equal(mid.correct, true)
+  const poor = gradeAnswer(q, 'unrelated answer here')
+  assert.equal(poor.earned, 0)
+  assert.equal(poor.correct, false)
+})

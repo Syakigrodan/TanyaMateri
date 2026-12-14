@@ -1,7 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getOwnedMaterial } from '@/lib/material'
+import { gradeAnswer, normalizeQuestion } from '@/lib/quiz'
+import type { QuizType } from '@/lib/quiz'
 
 export const runtime = 'nodejs'
+
+function resolveQuestionType(rawType: unknown): QuizType {
+  if (rawType === 'mc' || rawType === 'essay' || rawType === 'true_false' || rawType === 'short_answer') {
+    return rawType
+  }
+  return 'mc'
+}
+
+function displayTrueFalseAnswer(value: unknown): boolean | null {
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'string') {
+    const v = value.trim().toLowerCase()
+    if (v === 'true') return true
+    if (v === 'false') return false
+  }
+  return null
+}
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -28,49 +47,40 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
     for (let i = 0; i < questions.length; i++) {
       const q: any = questions[i]
-      const type = q?.type === 'essay' ? 'essay' : 'mc'
-      const pts = Number(q?.points) > 0 ? Number(q.points) : (type === 'essay' ? 20 : 10)
-      pointsTotal += pts
+      const nq = normalizeQuestion(q, resolveQuestionType(q?.type))
+      if (!nq) continue
 
-      if (type === 'essay') {
-        const ans = String(answers?.[i] ?? '').trim()
-        let earned = 0
-        if (ans.length >= 30) earned = pts
-        else if (ans.length >= 10) earned = Math.round(pts * 0.7)
-        else if (ans.length > 0) earned = Math.round(pts * 0.4)
-        pointsEarned += earned
-        const correct = earned >= Math.round(pts * 0.7)
-        if (!correct) {
-          const t = String(q.topic || q.question || 'Topik').slice(0, 80)
-          if (!weak.includes(t)) weak.push(t)
-        }
-        per.push({
-          type: 'essay',
-          correct,
-          earned,
-          points: pts,
-          userAnswer: ans,
-          sampleAnswer: String(q.sample_answer || ''),
-          explanation: String(q.explanation || ''),
-          topic: String(q.topic || ''),
-        })
-      } else {
-        const chosen = Number(answers?.[i])
-        const correct = chosen === Number(q.answer_index)
-        if (correct) pointsEarned += pts
-        else {
-          const t = String(q.topic || q.question || 'Topik').slice(0, 80)
-          if (!weak.includes(t)) weak.push(t)
-        }
-        per.push({
-          type: 'mc',
-          correct,
-          earned: correct ? pts : 0,
-          points: pts,
-          explanation: String(q.explanation || ''),
-          topic: String(q.topic || ''),
-        })
+      const graded = gradeAnswer(nq, answers?.[i])
+      pointsTotal += nq.points
+      pointsEarned += graded.earned
+
+      if (!graded.correct) {
+        const t = String(nq.topic || nq.question || 'Topik').slice(0, 80)
+        if (!weak.includes(t)) weak.push(t)
       }
+
+      const item: any = {
+        type: nq.type,
+        correct: graded.correct,
+        earned: graded.earned,
+        points: nq.points,
+        explanation: nq.explanation,
+        topic: nq.topic,
+      }
+
+      if (nq.type === 'mc') {
+        item.answer_index = nq.answer_index
+        item.options = nq.options
+      } else if (nq.type === 'true_false') {
+        item.answer = nq.answer
+        item.userAnswer = displayTrueFalseAnswer(answers?.[i])
+      } else {
+        item.userAnswer = String(answers?.[i] ?? '').trim()
+        item.sampleAnswer = nq.sample_answer || ''
+        item.keywords = nq.keywords || []
+      }
+
+      per.push(item)
     }
 
     const payload = {

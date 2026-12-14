@@ -192,7 +192,7 @@ export function gradeAnswer(q: QuizQuestion, userAnswer: unknown): { correct: bo
 
     if ((keywordTotal > 0 && keywordRatio >= 0.3) || sharedMeaningful >= 3) {
       const earned = Math.round(points * 0.7 * 100) / 100
-      return { correct: false, earned, points }
+      return { correct: earned >= Math.round(points * 0.7 * 100) / 100, earned, points }
     }
 
     return { correct: false, earned: 0, points }
