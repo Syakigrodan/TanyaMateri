@@ -77,3 +77,9 @@ test('gradeAnswer essay 0.7 tier counts as correct for legacy compat', () => {
   assert.equal(short.earned, 8)
   assert.equal(short.correct, false)
 })
+
+test('normalizeQuestion accepts short_answer with keywords array', () => {
+  const q = normalizeQuestion({ type:'short_answer', question:'Apa kepanjangan SQL?', sample_answer:'Structured Query Language', keywords:['structured','query','language'], explanation:'', topic:'db' }, 'campuran')
+  assert.equal(q?.type, 'short_answer')
+  assert.ok((q?.keywords?.length || 0) >= 1)
+})
