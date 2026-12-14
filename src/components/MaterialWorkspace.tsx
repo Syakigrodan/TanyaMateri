@@ -23,12 +23,22 @@ type Msg = { id?: string; role: 'user' | 'assistant'; content: string }
 type Attempt = { id: string; score: number; total: number; weak_topics: any; created_at: string; answers: any }
 
 const tabs = [
-  { key: 'ringkasan', label: 'Ringkasan' },
-  { key: 'kuis', label: 'Kuis' },
-  { key: 'flashcard', label: 'Flashcard' },
-  { key: 'tutor', label: 'Tanya Tutor' },
+  { key: 'ringkasan', label: 'Ringkasan', hint: 'Pahami inti materi' },
+  { key: 'kuis', label: 'Kuis', hint: 'Uji pemahaman' },
+  { key: 'flashcard', label: 'Flashcard', hint: 'Hafalkan istilah' },
+  { key: 'tutor', label: 'Tanya Tutor', hint: 'Tanya bagian sulit' },
 ] as const
 type TabKey = typeof tabs[number]['key']
+
+function fmtDate(s: string) {
+  try {
+    const d = new Date(s)
+    if (Number.isNaN(d.getTime())) return ''
+    return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' }).format(d)
+  } catch {
+    return ''
+  }
+}
 
 function pointsOf(q: QuizQ) {
   return Number(q.points) > 0 ? Number(q.points) : (q.type === 'essay' ? 20 : 10)
@@ -105,7 +115,9 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
   const [draft, setDraft] = useState('')
   const chatEndRef = useRef<HTMLDivElement | null>(null)
 
-  const canUseText = material.extractedText && material.extractedText.trim().length > 30
+  const canUseText = material.extractedText.trim().length >= 30
+  const textLength = material.extractedText.trim().length
+  const materialDate = fmtDate(material.createdAt)
 
   async function postJson(url: string, body?: any) {
     const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
@@ -235,30 +247,91 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
   return (
     <div>
       <div className="toprow" style={{ marginBottom: 8, alignItems: 'flex-start' }}>
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 6 }}>
             <span className="pill">{(material.fileType || 'materi').toUpperCase()}</span>
+            {materialDate && <span className="badge">Ditambahkan {materialDate}</span>}
             {material.fileName && <span className="badge">{material.fileName}</span>}
+            <span
+              className="badge"
+              style={canUseText ? { background: 'var(--tel)', color: '#1F6F64' } : { background: '#FFF7E6', color: '#8A5A00' }}
+            >
+              {canUseText ? `Teks siap · ${textLength.toLocaleString('id-ID')} karakter` : 'Teks belum cukup'}
+            </span>
           </div>
           <h1 style={{ fontSize: 30 }}>{material.title}</h1>
-          <p className="sub">Pilih mode belajar. Semua jawaban AI dibatasi pada materi ini.</p>
+          <p className="sub">
+            {canUseText
+              ? 'Pilih langkah belajar di bawah. Semua jawaban AI dibatasi pada materi ini.'
+              : 'Materi ini belum punya cukup teks untuk diproses AI. Ringkasan, kuis, dan flashcard belum bisa dibuat.'}
+          </p>
         </div>
         <button className="cb sm w" type="button" onClick={deleteMaterial} disabled={deleting || loading !== null} style={{ marginTop: 0, color: '#B23B34' }}>
           {deleting ? 'Menghapus...' : 'Hapus materi'}
         </button>
       </div>
 
-      {!canUseText && <div className="warn" style={{ marginBottom: 12 }}>Teks materi kosong atau terlalu pendek. Coba unggah ulang file yang berisi teks.</div>}
+      {!canUseText && (
+        <div className="warn" style={{ marginBottom: 12 }}>
+          <b>Teks materi terlalu pendek.</b> Ringkasan, kuis, dan flashcard butuh teks minimal 30 karakter. Coba unggah ulang file yang berisi teks, atau tempel catatanmu saat mengunggah materi baru.
+        </div>
+      )}
       {err && <div className="err on" style={{ marginBottom: 12 }}>{err}</div>}
       {notice && <div className="okmsg on" style={{ marginBottom: 12 }}>{notice}</div>}
 
-      <div className="seg" style={{ margin: '10px 0 18px' }}>
-        {tabs.map(t => (
-          <button key={t.key} className={tab === t.key ? 'on' : ''} onClick={() => { setTab(t.key); setErr(''); setNotice('') }}>{t.label}</button>
-        ))}
+      <div style={{ margin: '6px 0 18px' }}>
+        <p className="small" style={{ fontWeight: 700, marginBottom: 8 }}>Langkah belajar</p>
+        <div role="group" aria-label="Langkah belajar" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
+          {tabs.map((t, idx) => {
+            const on = tab === t.key
+            return (
+              <button
+                key={t.key}
+                type="button"
+                aria-pressed={on}
+                onClick={() => { setTab(t.key); setErr(''); setNotice('') }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 10,
+                  textAlign: 'left',
+                  border: 0,
+                  cursor: 'pointer',
+                  borderRadius: 16,
+                  padding: '10px 12px',
+                  minHeight: 58,
+                  background: on ? 'var(--pul)' : '#fff',
+                  boxShadow: on ? '0 0 0 2.5px var(--pu)' : '0 3px 8px rgba(110,80,60,.1)',
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: 26,
+                    height: 26,
+                    borderRadius: '50%',
+                    flex: 'none',
+                    display: 'grid',
+                    placeItems: 'center',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    marginTop: 2,
+                    background: on ? 'var(--pu)' : 'var(--pn2)',
+                    color: on ? '#fff' : 'var(--mu)',
+                  }}
+                >
+                  {idx + 1}
+                </span>
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 14, fontWeight: 700, color: 'var(--tx)' }}>{t.label}</span>
+                  <span style={{ display: 'block', fontSize: 12, lineHeight: 1.35, marginTop: 2, color: on ? '#4B3C86' : 'var(--mu)' }}>{t.hint}</span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
       </div>
 
-      
       {tab === 'ringkasan' && (
         <div className="card white">
           <div className="toprow" style={{ alignItems: 'flex-start', marginBottom: 12 }}>
@@ -289,7 +362,16 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
           </div>
 
           {loading === 'summary' && <p className="small"><span className="spin" style={{ verticalAlign: 'middle' }} /> AI sedang merangkum materi...</p>}
-          {!summary && !loading && <div className="empty">Belum ada ringkasan. Pilih pengaturan, lalu klik <b>Buat ringkasan</b>.</div>}
+          {!summary && !loading && (
+            <div className="empty">
+              <p style={{ fontWeight: 700, fontSize: 18, color: 'var(--tx)' }}>Belum ada ringkasan</p>
+              <p style={{ marginTop: 6 }}>Atur <b>Tingkat detail</b> dan <b>Format</b> di atas, lalu buat ringkasan untuk melihat inti materi.</p>
+              <button className="cb" type="button" onClick={genSummary} disabled={loading !== null || !canUseText} style={{ marginTop: 14 }}>
+                Buat ringkasan
+              </button>
+              {!canUseText && <p className="small" style={{ marginTop: 8 }}>Perlu teks materi yang cukup sebelum ringkasan bisa dibuat.</p>}
+            </div>
+          )}
           {summary && (
             <div>
               <div className="bx">
@@ -350,7 +432,16 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
           <p className="small" style={{ marginTop: -4, marginBottom: 14 }}>Soal dibuat dari materi ini. Mode langsung memberi umpan balik per soal; nilai akhir tetap dihitung saat kuis diselesaikan.</p>
 
           {loading === 'quiz' && <p className="small"><span className="spin" style={{ verticalAlign: 'middle' }} /> AI sedang membuat soal...</p>}
-          {!quiz && !loading && <div className="empty">Belum ada kuis. Pilih pengaturan, lalu klik <b>Buat kuis</b>.</div>}
+          {!quiz && !loading && (
+            <div className="empty">
+              <p style={{ fontWeight: 700, fontSize: 18, color: 'var(--tx)' }}>Belum ada kuis</p>
+              <p style={{ marginTop: 6 }}>Pilih <b>Jumlah soal</b>, <b>Tipe soal</b>, dan <b>Mode jawaban</b> di atas, lalu buat kuis untuk menguji pemahamanmu.</p>
+              <button className="cb" type="button" onClick={genQuiz} disabled={loading !== null || !canUseText} style={{ marginTop: 14 }}>
+                Buat kuis
+              </button>
+              {!canUseText && <p className="small" style={{ marginTop: 8 }}>Perlu teks materi yang cukup sebelum kuis bisa dibuat.</p>}
+            </div>
+          )}
 
           {quiz && (
             <div style={{ marginTop: 10 }}>
@@ -400,8 +491,8 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
                           style={{ minHeight: 110 }}
                           placeholder="Tulis jawabanmu di sini..."
                           value={typeof chosen === 'string' ? chosen : ''}
-                          onChange={(e) => { if (graded && quizMode==='akhir') return; setAnswers(a => ({ ...a, [i]: e.target.value })); if(quizMode==='langsung') setGradedMap(m=>{ const c={...m}; delete c[i]; return c; }); }}
-                          disabled={quizMode === 'akhir' && !!result}
+                          onChange={(e) => { if (result) return; setAnswers(a => ({ ...a, [i]: e.target.value })); if(quizMode==='langsung') setGradedMap(m=>{ const c={...m}; delete c[i]; return c; }); }}
+                          disabled={!!result}
                         />
                         {!graded && <p className="small" style={{ marginTop: 6 }}>Jawab singkat tapi jelas sesuai materi.</p>}
                         {quizMode === 'langsung' && !per && (
@@ -419,8 +510,8 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
                             else if (showAsChosen) cls += ' bad'
                           } else if (showAsChosen) cls += ' sel'
                           return (
-                            <button key={label} type="button" className={cls} disabled={quizMode==='akhir' && !!result} onClick={() => {
-                              if (quizMode === 'akhir' && result) return
+                            <button key={label} type="button" className={cls} disabled={!!result} onClick={() => {
+                              if (result) return
                               setAnswers(a => ({ ...a, [i]: v }))
                               if (quizMode === 'langsung') {
                                 const correct = v === !!q.answer
@@ -429,8 +520,8 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
                             }}>
                               <span className="k">{key}</span>
                               <span>{label}</span>
-                              {isGraded && v === !!q.answer && <em style={{ color: '#1F6F64' }}>Benar</em>}
-                              {isGraded && showAsChosen && v !== !!q.answer && <em style={{ color: '#B23B34' }}>Jawabanmu</em>}
+                              {isGraded && v === !!q.answer && <em style={{ color: '#1F6F64' }}>✓ Jawaban benar</em>}
+                              {isGraded && showAsChosen && v !== !!q.answer && <em style={{ color: '#B23B34' }}>Pilihanmu</em>}
                             </button>
                           )
                         })}
@@ -442,8 +533,8 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
                           type="text"
                           placeholder="Tulis jawaban singkat..."
                           value={typeof chosen === 'string' ? chosen : ''}
-                          onChange={(e) => { if (graded && quizMode==='akhir') return; setAnswers(a => ({ ...a, [i]: e.target.value })); if(quizMode==='langsung') setGradedMap(m=>{ const c={...m}; delete c[i]; return c; }); }}
-                          disabled={quizMode === 'akhir' && !!result}
+                          onChange={(e) => { if (result) return; setAnswers(a => ({ ...a, [i]: e.target.value })); if(quizMode==='langsung') setGradedMap(m=>{ const c={...m}; delete c[i]; return c; }); }}
+                          disabled={!!result}
                         />
                         {!graded && <p className="small" style={{ marginTop: 6 }}>Jawab dengan satu istilah atau frasa singkat.</p>}
                         {quizMode === 'langsung' && !per && (
@@ -461,8 +552,8 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
                             else if (showAsChosen) cls += ' bad'
                           } else if (showAsChosen) cls += ' sel'
                           return (
-                            <button key={oi} type="button" className={cls} disabled={quizMode==='akhir' && !!result} onClick={() => {
-                              if (quizMode === 'akhir' && result) return
+                            <button key={oi} type="button" className={cls} disabled={!!result} onClick={() => {
+                              if (result) return
                               setAnswers(a => ({ ...a, [i]: oi }))
                               if (quizMode === 'langsung') {
                                 const correct = oi === Number(q.answer_index)
@@ -471,8 +562,8 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
                             }}>
                               <span className="k">{String.fromCharCode(65 + oi)}</span>
                               <span>{opt}</span>
-                              {isGraded && oi === q.answer_index && <em style={{ color: '#1F6F64' }}>Benar</em>}
-                              {isGraded && showAsChosen && oi !== q.answer_index && <em style={{ color: '#B23B34' }}>Jawabanmu</em>}
+                              {isGraded && oi === q.answer_index && <em style={{ color: '#1F6F64' }}>✓ Jawaban benar</em>}
+                              {isGraded && showAsChosen && oi !== q.answer_index && <em style={{ color: '#B23B34' }}>Pilihanmu</em>}
                             </button>
                           )
                         })}
@@ -586,7 +677,16 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
           </div>
 
           {loading === 'flashcards' && <p className="small"><span className="spin" style={{ verticalAlign: 'middle' }} /> AI sedang membuat flashcard...</p>}
-          {!cards && !loading && <div className="empty">Belum ada flashcard. Pilih pengaturan, lalu klik <b>Buat flashcard</b>.</div>}
+          {!cards && !loading && (
+            <div className="empty">
+              <p style={{ fontWeight: 700, fontSize: 18, color: 'var(--tx)' }}>Belum ada flashcard</p>
+              <p style={{ marginTop: 6 }}>Pilih <b>Jenis kartu</b> dan <b>Jumlah kartu</b> di atas, lalu buat flashcard untuk menghafal istilah penting.</p>
+              <button className="cb" type="button" onClick={genCards} disabled={loading !== null || !canUseText} style={{ marginTop: 14 }}>
+                Buat flashcard
+              </button>
+              {!canUseText && <p className="small" style={{ marginTop: 8 }}>Perlu teks materi yang cukup sebelum flashcard bisa dibuat.</p>}
+            </div>
+          )}
           {cards && cards.length > 0 && (
             <div>
               <div className="qn" style={{ marginBottom: 8 }}>
@@ -618,7 +718,9 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
 
           <div style={{ background: 'var(--pn2)', borderRadius: 20, padding: 16, minHeight: 320, maxHeight: 520, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
             {messages.length === 0 && (
-              <div className="msg ai">Halo! Aku tutor untuk materi &quot;{material.title}&quot;. Tanyakan apa saja yang ada di materi ini.</div>
+              canUseText
+                ? <div className="msg ai">Halo! Aku tutor untuk materi &quot;{material.title}&quot;. Tanyakan apa saja yang ada di materi ini.</div>
+                : <div className="msg ai">Tutor butuh teks materi yang cukup. Unggah ulang file yang berisi teks agar tanya jawab bisa dimulai.</div>
             )}
             {messages.map((m, i) => (
               <div key={i} className={`msg ${m.role === 'user' ? 'me' : 'ai'}`}>{m.content}</div>
@@ -631,12 +733,13 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
             <textarea
               className="in"
               style={{ flex: 1, minHeight: 52, maxHeight: 140 }}
-              placeholder="Contoh: Jelaskan poin utama materi ini dengan bahasa sederhana"
+              placeholder={canUseText ? 'Contoh: Jelaskan poin utama materi ini dengan bahasa sederhana' : 'Teks materi belum cukup untuk tanya jawab'}
               value={draft}
               onChange={e => setDraft(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat() } }}
+              disabled={!canUseText || loading === 'chat'}
             />
-            <button className="cb" style={{ marginTop: 0 }} onClick={sendChat} disabled={loading === 'chat' || !draft.trim()}>Kirim</button>
+            <button className="cb" style={{ marginTop: 0 }} onClick={sendChat} disabled={loading === 'chat' || !canUseText || !draft.trim()}>Kirim</button>
           </div>
           <p className="small" style={{ marginTop: 8 }}>Tutor menjawab berdasarkan materi yang kamu unggah. Tekan Enter untuk kirim, Shift+Enter untuk baris baru.</p>
         </div>
