@@ -33,10 +33,6 @@ function parseBoolean(value: unknown): boolean | undefined {
     if (v === 'true') return true
     if (v === 'false') return false
   }
-  if (typeof value === 'number') {
-    if (value === 1) return true
-    if (value === 0) return false
-  }
   return undefined
 }
 
@@ -55,10 +51,17 @@ function deriveKeywords(sampleAnswer: string): string[] {
 
 function normalizeKeywords(raw: unknown, sampleAnswer: string): string[] {
   if (Array.isArray(raw)) {
-    const kws = raw
-      .filter((k): k is string => typeof k === 'string')
-      .map(k => k.trim())
-      .filter(Boolean)
+    const seen = new Set<string>()
+    const kws: string[] = []
+    for (const k of raw) {
+      if (typeof k !== 'string') continue
+      const trimmed = k.trim()
+      if (!trimmed) continue
+      const key = trimmed.toLowerCase()
+      if (seen.has(key)) continue
+      seen.add(key)
+      kws.push(trimmed)
+    }
     if (kws.length > 0) return kws
   }
   return deriveKeywords(sampleAnswer)
@@ -145,7 +148,12 @@ export function gradeAnswer(q: QuizQuestion, userAnswer: unknown): { correct: bo
 
   if (q.type === 'mc') {
     const correctIndex = typeof q.answer_index === 'number' ? q.answer_index : 0
-    const given = typeof userAnswer === 'number' ? userAnswer : Number(userAnswer)
+    const given =
+      typeof userAnswer === 'number'
+        ? userAnswer
+        : typeof userAnswer === 'string' && userAnswer.trim() !== ''
+          ? Number(userAnswer)
+          : NaN
     const correct = Number.isFinite(given) && given === correctIndex
     return { correct, earned: correct ? points : 0, points }
   }
@@ -197,8 +205,8 @@ export function gradeAnswer(q: QuizQuestion, userAnswer: unknown): { correct: bo
   if (trimmed.length >= 30) return { correct: true, earned: points, points }
   if (trimmed.length >= 10) {
     const earned = Math.round(points * 0.7 * 100) / 100
-    return { correct: false, earned, points }
+    return { correct: earned >= Math.round(points * 0.7 * 100) / 100, earned, points }
   }
   const earned = Math.round(points * 0.4 * 100) / 100
-  return { correct: false, earned, points }
+  return { correct: earned >= Math.round(points * 0.7 * 100) / 100, earned, points }
 }

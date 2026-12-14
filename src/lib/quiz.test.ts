@@ -1,4 +1,4 @@
-import test from 'node:test'
+﻿import test from 'node:test'
 import assert from 'node:assert/strict'
 import { normalizeQuestion, gradeAnswer } from './quiz.ts'
 
@@ -33,4 +33,47 @@ test('gradeAnswer essay gives partial credit by length (compat)', () => {
   const q = normalizeQuestion({ type:'essay', question:'Jelaskan', sample_answer:'Jawaban panjang contoh', explanation:'e', topic:'t', points:20 }, 'essay')!
   assert.equal(gradeAnswer(q, 'singkat').earned > 0, true)
   assert.equal(gradeAnswer(q, '').earned, 0)
+})
+
+test('gradeAnswer mc rejects empty/junk answers (no coercion to 0)', () => {
+  const q = normalizeQuestion({ question: 'Q', options: ['A','B','C'], answer_index: 0, explanation: 'e', topic: 't' }, 'mc')!
+  for (const junk of [null, undefined, '', '  ', false, [], true]) {
+    const r = gradeAnswer(q, junk)
+    assert.equal(r.correct, false, `junk ${String(junk)} should not be correct`)
+    assert.equal(r.earned, 0)
+  }
+  // valid numeric/string answers still work
+  assert.equal(gradeAnswer(q, 0).correct, true)
+  assert.equal(gradeAnswer(q, '0').correct, true)
+  assert.equal(gradeAnswer(q, 1).correct, false)
+})
+
+test('gradeAnswer true_false accepts boolean/"true"/"false" only; rejects numeric/empty', () => {
+  const qTrue = normalizeQuestion({ type:'true_false', question:'X', answer:true, explanation:'e', topic:'t' }, 'campuran')!
+  const qFalse = normalizeQuestion({ type:'true_false', question:'Y', answer:false, explanation:'e', topic:'t' }, 'campuran')!
+  // accepted forms
+  assert.equal(gradeAnswer(qTrue, true).correct, true)
+  assert.equal(gradeAnswer(qTrue, 'true').correct, true)
+  assert.equal(gradeAnswer(qTrue, ' TRUE ').correct, true)
+  assert.equal(gradeAnswer(qFalse, false).correct, true)
+  assert.equal(gradeAnswer(qFalse, 'false').correct, true)
+  // rejected numeric index/truthiness (avoids 0/1 ambiguity)
+  assert.equal(gradeAnswer(qTrue, 1).correct, false)
+  assert.equal(gradeAnswer(qTrue, 0).correct, false)
+  assert.equal(gradeAnswer(qFalse, 0).correct, false)
+  assert.equal(gradeAnswer(qFalse, 1).correct, false)
+  // empty/null/undefined must not grade as false-correct
+  assert.equal(gradeAnswer(qFalse, null).correct, false)
+  assert.equal(gradeAnswer(qFalse, undefined).correct, false)
+  assert.equal(gradeAnswer(qFalse, '').correct, false)
+})
+
+test('gradeAnswer essay 0.7 tier counts as correct for legacy compat', () => {
+  const q = normalizeQuestion({ type:'essay', question:'Jelaskan', sample_answer:'Jawaban panjang contoh', explanation:'e', topic:'t', points:20 }, 'essay')!
+  const mid = gradeAnswer(q, 'jawaban singkat cukup') // 22 chars => 0.7 tier
+  assert.equal(mid.earned, 14)
+  assert.equal(mid.correct, true)
+  const short = gradeAnswer(q, 'pendek') // 6 chars => 0.4 tier
+  assert.equal(short.earned, 8)
+  assert.equal(short.correct, false)
 })
