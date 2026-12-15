@@ -1,176 +1,439 @@
 import Link from 'next/link'
+import {
+  FileText,
+  FileImage,
+  Presentation,
+  File,
+  Search,
+  Clock,
+  Plus,
+  ArrowRight,
+  RotateCcw,
+  AlertTriangle,
+} from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
+import { OnboardingChecklist } from '@/components/OnboardingChecklist'
+import { Badge, Card, CardBody, EmptyState, Icon, Progress } from '@/components/ui'
 
 export const dynamic = 'force-dynamic'
 
 function fmtDate(s: string) {
-  try { return new Date(s).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) } catch { return '' }
-}
-function colorFor(t?: string | null) {
-  const m: Record<string, string> = { pdf: '#D9534F', pptx: '#E58A3B', ppt: '#E58A3B', docx: '#3F7CB8', txt: '#8A6D5E', md: '#8A6D5E', png: '#3F9B7A', jpg: '#3F9B7A', jpeg: '#3F9B7A', webp: '#3F9B7A' }
-  return m[(t || '').toLowerCase()] || '#7966B3'
+  try {
+    return new Date(s).toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    })
+  } catch {
+    return ''
+  }
 }
 
-export default async function AppHome({ searchParams }: { searchParams: { q?: string; type?: string } }) {
+function fileIconFor(t?: string | null) {
+  const ft = (t || '').toLowerCase()
+  if (ft === 'pptx' || ft === 'ppt') return Presentation
+  if (['png', 'jpg', 'jpeg', 'webp'].includes(ft)) return FileImage
+  if (ft === 'pdf' || ft === 'docx' || ft === 'txt' || ft === 'md') return FileText
+  return File
+}
+
+const CATS = [
+  { key: '', label: 'Semua' },
+  { key: 'pdf', label: 'PDF' },
+  { key: 'pptx', label: 'PPT' },
+  { key: 'docx', label: 'DOCX' },
+  { key: 'foto', label: 'Foto' },
+  { key: 'teks', label: 'Teks' },
+]
+
+export default async function AppHome({
+  searchParams,
+}: {
+  searchParams: { q?: string; type?: string }
+}) {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
   const name = (user?.user_metadata?.name as string) || 'Teman'
   const q = (searchParams?.q || '').trim()
   const type = (searchParams?.type || '').trim().toLowerCase()
 
-  let query = supabase.from('materials').select('id,title,file_type,created_at,file_name').order('created_at', { ascending: false }).limit(24)
+  let query = supabase
+    .from('materials')
+    .select('id,title,file_type,created_at,file_name')
+    .order('created_at', { ascending: false })
+    .limit(24)
   if (q) query = query.ilike('title', `%${q}%`)
   const { data: materials, error } = await query
-  const filtered = (materials || []).filter(m => !type || type === 'all' ? true : (m.file_type || '').toLowerCase() === type || (type === 'foto' && ['png','jpg','jpeg','webp'].includes((m.file_type||'').toLowerCase())) || (type === 'teks' && ['txt','md','csv'].includes((m.file_type||'').toLowerCase())))
+  const filtered = (materials || []).filter((m) =>
+    !type || type === 'all'
+      ? true
+      : (m.file_type || '').toLowerCase() === type ||
+        (type === 'foto' &&
+          ['png', 'jpg', 'jpeg', 'webp'].includes((m.file_type || '').toLowerCase())) ||
+        (type === 'teks' &&
+          ['txt', 'md', 'csv'].includes((m.file_type || '').toLowerCase())),
+  )
 
-  const [{ data: attempts }, { data: latestRows }, { count: materialTotal }, { count: attemptTotal }] = await Promise.all([
-    supabase.from('quiz_attempts').select('score,total,weak_topics,material_id').order('created_at', { ascending: false }).limit(50),
-    supabase.from('materials').select('id,title,file_type,created_at,extracted_text').order('created_at', { ascending: false }).limit(12),
-    supabase.from('materials').select('id', { count: 'exact', head: true }),
-    supabase.from('quiz_attempts').select('id', { count: 'exact', head: true }),
-  ])
+  const [{ data: attempts }, { data: latestRows }, { count: materialTotal }, { count: attemptTotal }] =
+    await Promise.all([
+      supabase
+        .from('quiz_attempts')
+        .select('score,total,weak_topics,material_id')
+        .order('created_at', { ascending: false })
+        .limit(50),
+      supabase
+        .from('materials')
+        .select('id,title,file_type,created_at,extracted_text')
+        .order('created_at', { ascending: false })
+        .limit(12),
+      supabase.from('materials').select('id', { count: 'exact', head: true }),
+      supabase.from('quiz_attempts').select('id', { count: 'exact', head: true }),
+    ])
 
-  const latest = ((latestRows || []).find(m => (m.extracted_text || '').trim().length < 30) || (latestRows || [])[0] || null) as any
+  const latest = ((latestRows || []).find((m) => (m.extracted_text || '').trim().length < 30) ||
+    (latestRows || [])[0] ||
+    null) as any
   const latestNeedsText = !!latest && (latest.extracted_text || '').trim().length < 30
 
-  const weak = (attempts || []).find(a => a.total > 0 && (a.score / a.total) < 0.7)
+  const weak = (attempts || []).find((a) => a.total > 0 && a.score / a.total < 0.7)
   let weakMat: { id: string; title: string } | null = null
   if (weak) {
-    const { data: wm } = await supabase.from('materials').select('id,title').eq('id', weak.material_id).maybeSingle()
+    const { data: wm } = await supabase
+      .from('materials')
+      .select('id,title')
+      .eq('id', weak.material_id)
+      .maybeSingle()
     weakMat = wm || null
   }
 
-  const scored = (attempts || []).filter(a => a.total > 0)
+  const scored = (attempts || []).filter((a) => a.total > 0)
   const avgScore = scored.length
     ? Math.round(scored.reduce((acc, a) => acc + (a.score / a.total) * 100, 0) / scored.length)
     : null
 
-  const cats = [
-    { key: '', label: 'Semua', color: '#7966B3', mark: 'Semua' },
-    { key: 'pdf', label: 'PDF', color: '#D9534F', mark: 'PDF' },
-    { key: 'pptx', label: 'PPT', color: '#E58A3B', mark: 'PPT' },
-    { key: 'docx', label: 'DOCX', color: '#3F7CB8', mark: 'DOC' },
-    { key: 'foto', label: 'Foto', color: '#3F9B7A', mark: 'Foto' },
-    { key: 'teks', label: 'Teks', color: '#8A6D5E', mark: 'Aa' },
-  ]
+  const matTotalNum = materialTotal ?? 0
+  const attTotalNum = attemptTotal ?? 0
+  const showOnboarding = matTotalNum === 0 || attTotalNum === 0
 
   return (
-    <div>
-      <div style={{ paddingBottom: 18 }}>
-        <h1 style={{ fontSize: 34, lineHeight: 1.15, margin: 0, color: 'var(--tx)' }}>Selamat datang, {name || 'Teman'}!</h1>
-        <p style={{ marginTop: 6, color: 'var(--mu)', fontSize: 18 }}>Mau belajar apa hari ini?</p>
+    <div className="mx-auto max-w-6xl space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+            Selamat datang, {name || 'Teman'}
+          </h1>
+          <p className="mt-1 text-sm text-muted sm:text-base">
+            Mau belajar materi apa hari ini?
+          </p>
+        </div>
+        <Link
+          href="/app/upload"
+          className="inline-flex h-10 items-center gap-2 rounded-md bg-accent px-4 text-sm font-medium text-white no-underline shadow-sm transition-colors hover:bg-accent-hover"
+        >
+          <Plus size={16} strokeWidth={1.8} aria-hidden="true" />
+          Unggah materi baru
+        </Link>
       </div>
 
-      <div className="card" style={{ display: 'flex', gap: 18, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', background: 'linear-gradient(120deg,#EFE9FB,#FBE5E1)', marginBottom: 16 }}>
-        <div style={{ minWidth: 0 }}>
-          <h2 style={{ fontSize: 24, margin: 0, color: 'var(--tx)' }}>Mulai dari materi kuliahmu</h2>
-          <p className="sub">Unggah PDF, PPT, DOCX, teks, atau foto catatan. Ringkasan, kuis, dan flashcard dibuat hanya dari materimu.</p>
+      {/* Banner */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-accent-soft px-5 py-5 sm:px-6">
+        <div className="min-w-0 max-w-2xl">
+          <h2 className="font-display text-xl font-bold text-ink">
+            Mulai dari materi kuliahmu
+          </h2>
+          <p className="mt-1 text-sm text-ink/80">
+            Unggah PDF, PPT, DOCX, teks, atau foto catatan. Ringkasan, kuis, dan flashcard dibuat langsung dari materimu.
+          </p>
         </div>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <Link className="cb" href="/app/upload" style={{ marginTop: 0 }}>Unggah materi baru</Link>
-          <Link className="cb w" href="/app/library" style={{ marginTop: 0 }}>Buka pustaka</Link>
+        <div className="flex flex-wrap gap-2.5">
+          <Link
+            href="/app/upload"
+            className="inline-flex h-10 items-center justify-center rounded-md bg-accent px-4 text-sm font-medium text-white no-underline shadow-sm transition-colors hover:bg-accent-hover"
+          >
+            Unggah materi
+          </Link>
+          <Link
+            href="/app/library"
+            className="inline-flex h-10 items-center justify-center rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink no-underline transition-colors hover:bg-surface-alt"
+          >
+            Buka pustaka
+          </Link>
         </div>
       </div>
 
-      {latest && (
-        <div className="card" style={{ display: 'flex', gap: 16, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', marginBottom: 16 }}>
-          <div style={{ display: 'flex', gap: 14, alignItems: 'center', minWidth: 0 }}>
-            <div style={{ width: 48, height: 48, borderRadius: 14, background: colorFor(latest.file_type), color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 12, flex: 'none' }}>
-              {(latest.file_type || 'FILE').slice(0, 4).toUpperCase()}
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <p className="small" style={{ fontWeight: 700 }}>Lanjutkan belajar</p>
-              <p style={{ margin: '2px 0 0', fontSize: 19, fontWeight: 700, color: 'var(--tx)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{latest.title}</p>
-              <p className="small">{latestNeedsText ? 'Teks materi masih perlu dicek sebelum fitur AI bisa dipakai.' : `Ditambahkan ${fmtDate(latest.created_at)}`}</p>
-            </div>
-          </div>
-          <Link className="cb" href={`/app/material/${latest.id}${latestNeedsText ? '' : '?tab=ringkasan'}`} style={{ marginTop: 0 }}>{latestNeedsText ? 'Cek materi' : 'Lanjutkan'}</Link>
-        </div>
+      {showOnboarding && (
+        <OnboardingChecklist materialCount={matTotalNum} attemptCount={attTotalNum} />
       )}
 
-      <div className="g3" style={{ marginTop: 0, marginBottom: 18 }}>
-        <div className="kpi"><span>Materi tersimpan</span><b>{materialTotal ?? 0}</b></div>
-        <div className="kpi"><span>Kuis dikerjakan</span><b>{attemptTotal ?? 0}</b></div>
-        <div className="kpi"><span>Rata-rata skor (terbaru)</span><b>{avgScore === null ? '—' : `${avgScore}%`}</b></div>
+      {/* Continue learning */}
+      {latest && (
+        <Card>
+          <CardBody className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-surface-alt text-accent">
+                <Icon icon={fileIconFor(latest.file_type)} size={20} />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-accent">
+                    Lanjutkan belajar
+                  </span>
+                  <Badge tone="neutral">{(latest.file_type || 'FILE').toUpperCase()}</Badge>
+                </div>
+                <p className="mt-0.5 truncate font-display text-lg font-semibold text-ink">
+                  {latest.title}
+                </p>
+                <p className="text-xs text-muted">
+                  {latestNeedsText
+                    ? 'Teks materi masih perlu dicek sebelum fitur AI bisa dipakai.'
+                    : `Ditambahkan ${fmtDate(latest.created_at)}`}
+                </p>
+              </div>
+            </div>
+            <Link
+              href={`/app/material/${latest.id}${latestNeedsText ? '' : '?tab=ringkasan'}`}
+              className="inline-flex h-10 items-center gap-1.5 rounded-md bg-accent px-4 text-sm font-medium text-white no-underline shadow-sm transition-colors hover:bg-accent-hover"
+            >
+              {latestNeedsText ? 'Cek materi' : 'Lanjutkan'}
+              <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
+            </Link>
+          </CardBody>
+        </Card>
+      )}
+
+      {/* 3 KPIs */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Card>
+          <CardBody className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-medium text-muted">Materi tersimpan</p>
+              <p className="mt-1 font-display text-3xl font-bold text-ink">{matTotalNum}</p>
+            </div>
+            <Badge tone="neutral">Pustaka</Badge>
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardBody className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-medium text-muted">Kuis dikerjakan</p>
+              <p className="mt-1 font-display text-3xl font-bold text-ink">{attTotalNum}</p>
+            </div>
+            <Badge tone="neutral">Latihan</Badge>
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardBody className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-medium text-muted">Rata-rata skor</p>
+              <p className="mt-1 font-display text-3xl font-bold text-ink">
+                {avgScore === null ? '—' : `${avgScore}%`}
+              </p>
+            </div>
+            {avgScore !== null ? (
+              <Progress value={avgScore} max={100} ring />
+            ) : (
+              <Badge tone="neutral">Belum ada</Badge>
+            )}
+          </CardBody>
+        </Card>
       </div>
 
-      <form className="top" style={{ marginBottom: 6 }}>
-        <div className="sr" style={{ minHeight: 52 }}>
-          <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input name="q" defaultValue={q} placeholder="Cari materi atau topik" />
-          {type ? <input type="hidden" name="type" value={type} /> : null}
-        </div>
-        <button className="gb" type="submit" style={{ minHeight: 52 }}>Cari</button>
-      </form>
+      {/* Search & Filter chips */}
+      <div className="space-y-3">
+        <form className="flex flex-wrap gap-2 sm:flex-nowrap">
+          <div className="relative min-w-0 flex-1">
+            <Search
+              size={16}
+              strokeWidth={1.8}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
+            />
+            <input
+              name="q"
+              defaultValue={q}
+              placeholder="Cari judul materi atau topik..."
+              aria-label="Cari materi"
+              className="h-11 w-full rounded-md border border-border bg-surface pl-10 pr-3.5 text-sm text-ink placeholder:text-muted/80 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+            />
+            {type ? <input type="hidden" name="type" value={type} /> : null}
+          </div>
+          <button
+            type="submit"
+            className="inline-flex h-11 items-center justify-center rounded-md border border-border bg-surface px-5 text-sm font-medium text-ink transition-colors hover:bg-surface-alt"
+          >
+            Cari
+          </button>
+          {(q || type) && (
+            <Link
+              href="/app"
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-md border border-border bg-surface px-4 text-sm font-medium text-muted no-underline transition-colors hover:bg-surface-alt hover:text-ink"
+            >
+              <RotateCcw size={14} strokeWidth={1.8} aria-hidden="true" />
+              Reset
+            </Link>
+          )}
+        </form>
 
-      {error && <div className="warn" style={{ margin: '12px 0' }}>Tidak bisa memuat data. Pastikan <code>supabase/schema.sql</code> sudah dijalankan. <span className="small">({error.message})</span></div>}
-
-      <div style={{ padding: '22px 0' }}>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', overflowX: 'auto', paddingBottom: 6 }}>
-          {cats.map(c => {
+        <div className="flex flex-wrap items-center gap-2" role="navigation" aria-label="Filter tipe materi">
+          {CATS.map((c) => {
             const active = (type || '') === c.key
+            const href = c.key
+              ? `/app?type=${encodeURIComponent(c.key)}${q ? `&q=${encodeURIComponent(q)}` : ''}`
+              : q
+                ? `/app?q=${encodeURIComponent(q)}`
+                : '/app'
             return (
-              <Link key={c.label} href={c.key ? `/app?type=${encodeURIComponent(c.key)}${q ? `&q=${encodeURIComponent(q)}` : ''}` : (q ? `/app?q=${encodeURIComponent(q)}` : '/app')} style={{ width: 68, textDecoration: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '4px 0' }}>
-                <div style={{ width: 42, height: 52, borderRadius: '6px 10px 10px 6px', background: c.color, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', boxShadow: active ? '0 0 0 3px var(--cl), var(--sh)' : 'var(--sh)' }}>
-                  <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 5, background: 'rgba(0,0,0,.14)', borderRadius: '6px 0 0 6px' }} />
-                  <span style={{ color: '#fff', fontSize: 11, fontWeight: 700 }}>{c.mark}</span>
-                </div>
-                <span style={{ fontSize: 13, fontWeight: active ? 700 : 500, color: active ? 'var(--tx)' : 'var(--mu)' }}>{c.label}</span>
+              <Link
+                key={c.label}
+                href={href}
+                aria-current={active ? 'page' : undefined}
+                className={`inline-flex h-8 items-center rounded-full px-3.5 text-xs font-medium no-underline transition-colors ${
+                  active
+                    ? 'bg-accent text-white'
+                    : 'border border-border bg-surface text-muted hover:bg-surface-alt hover:text-ink'
+                }`}
+              >
+                {c.label}
               </Link>
             )
           })}
         </div>
       </div>
 
-      <div className="sec" style={{ margin: '0 0 14px' }}>
-        <div>
-          <h2 style={{ fontSize: 26 }}>Materi kamu</h2>
-          <p className="sub">{filtered.length > 0 ? `${filtered.length} materi${q || type ? ' cocok' : ' terbaru'} ditampilkan.` : 'Pilih materi untuk mulai belajar.'}</p>
-        </div>
-      </div>
-
-      {!filtered || filtered.length === 0 ? (
-        <div className="empty">
-          <p style={{ fontWeight: 700, fontSize: 18, color: 'var(--tx)' }}>{q || type ? 'Tidak ada materi yang cocok.' : 'Belum ada materi'}</p>
-          <p style={{ marginTop: 6 }}>{q || type ? 'Coba kata kunci atau kategori lain.' : 'Unggah PDF, PPT, DOCX, teks, atau foto catatan untuk mulai belajar.'}</p>
-          {q || type
-            ? <Link className="cb w" href="/app" style={{ marginTop: 16 }}>Reset pencarian</Link>
-            : <Link className="cb" href="/app/upload" style={{ marginTop: 16 }}>Unggah materi pertama</Link>}
-        </div>
-      ) : (
-        <div className="shelf">
-          <Link className="bkw add" href="/app/upload">
-            <div className="bk"><span className="pl">+</span></div>
-            <b>Tambah materi</b>
-            <small>PDF, PPT, DOCX, foto</small>
-          </Link>
-          {filtered.map(m => (
-            <Link key={m.id} className="bkw" href={`/app/material/${m.id}`}>
-              <div className="bk" style={{ ["--c" as any]: colorFor(m.file_type), ["--d" as any]: "rgba(0,0,0,.18)" }}>
-                <span className="f">{(m.file_type || 'FILE').toUpperCase()}</span>
-                <b>{m.title.length > 34 ? m.title.slice(0, 32) + '...' : m.title}</b>
-              </div>
-              <b>{m.title.length > 28 ? m.title.slice(0, 26) + '...' : m.title}</b>
-              <small>{fmtDate(m.created_at)}</small>
-            </Link>
-          ))}
+      {error && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-md border border-[var(--warn)]/40 bg-surface p-4 text-sm text-[var(--warn)]"
+        >
+          <AlertTriangle size={18} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <div>
+            Tidak bisa memuat data. Pastikan <code>supabase/schema.sql</code> sudah dijalankan.{' '}
+            <span className="text-xs opacity-80">({error.message})</span>
+          </div>
         </div>
       )}
 
-      <div style={{ marginTop: 28 }}>
-        <div className="card white" style={{ display: 'flex', gap: 18, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-            <div style={{ width: 54, height: 54, borderRadius: 16, background: 'var(--cl)', color: 'var(--co)', display: 'grid', placeItems: 'center', flex: 'none' }}>
-              <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5l3 3"/><circle cx="12" cy="12" r="9"/></svg>
+      {/* Material Grid */}
+      <section aria-labelledby="materi-kamu-heading" className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h2 id="materi-kamu-heading" className="font-display text-2xl font-bold text-ink">
+              Materi kamu
+            </h2>
+            <p className="text-sm text-muted">
+              {filtered.length > 0
+                ? `${filtered.length} materi${q || type ? ' cocok' : ' terbaru'} ditampilkan.`
+                : 'Pilih materi untuk mulai belajar.'}
+            </p>
+          </div>
+          {filtered.length > 0 && (
+            <Link href="/app/library" className="text-sm font-medium text-accent no-underline hover:text-accent-hover">
+              Lihat semua →
+            </Link>
+          )}
+        </div>
+
+        {!filtered || filtered.length === 0 ? (
+          <EmptyState
+            title={q || type ? 'Tidak ada materi yang cocok' : 'Belum ada materi'}
+            description={
+              q || type
+                ? 'Coba kata kunci atau kategori tipe file lain.'
+                : 'Unggah PDF, PPT, DOCX, teks, atau foto catatan untuk mulai belajar.'
+            }
+            action={
+              q || type ? (
+                <Link
+                  href="/app"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink no-underline hover:bg-surface-alt"
+                >
+                  <RotateCcw size={15} strokeWidth={1.8} aria-hidden="true" />
+                  Reset pencarian
+                </Link>
+              ) : (
+                <Link
+                  href="/app/upload"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-md bg-accent px-4 text-sm font-medium text-white no-underline hover:bg-accent-hover"
+                >
+                  <Plus size={15} strokeWidth={1.8} aria-hidden="true" />
+                  Unggah materi pertama
+                </Link>
+              )
+            }
+          />
+        ) : (
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((m) => {
+              const FileIcon = fileIconFor(m.file_type)
+              return (
+                <Link key={m.id} href={`/app/material/${m.id}`} className="group block no-underline">
+                  <Card className="h-full transition-all duration-[var(--dur-fast)] group-hover:-translate-y-0.5 group-hover:border-accent/50">
+                    <CardBody className="flex h-full flex-col justify-between gap-4">
+                      <div className="flex items-start gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-surface-alt text-accent">
+                          <Icon icon={FileIcon} size={18} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate font-display text-base font-semibold text-ink group-hover:text-accent">
+                            {m.title}
+                          </h3>
+                          <p className="mt-0.5 truncate text-xs text-muted">
+                            {m.file_name || 'Catatan teks'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+                        <Badge tone="neutral">{(m.file_type || 'FILE').toUpperCase()}</Badge>
+                        <span className="text-xs text-muted">{fmtDate(m.created_at)}</span>
+                      </div>
+                    </CardBody>
+                  </Card>
+                </Link>
+              )
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Review weak material */}
+      <Card>
+        <CardBody className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
+              <Clock size={20} strokeWidth={1.8} aria-hidden="true" />
             </div>
-            <div>
-              <p style={{ fontWeight: 700, fontSize: 20, margin: 0, color: 'var(--tx)' }}>{weakMat ? `${weakMat.title} perlu diulang` : 'Belum ada materi yang perlu diulang'}</p>
-              <p className="muted" style={{ marginTop: 4 }}>{weakMat ? 'Ada topik yang masih lemah dari kuis terakhir. Buka materi, lalu ulangi kuisnya.' : 'Kerjakan kuis dulu, nanti topik yang perlu diulang akan muncul di sini.'}</p>
+            <div className="min-w-0">
+              <p className="font-display text-lg font-semibold text-ink">
+                {weakMat ? `${weakMat.title} perlu diulang` : 'Belum ada materi yang perlu diulang'}
+              </p>
+              <p className="mt-0.5 text-sm text-muted">
+                {weakMat
+                  ? 'Ada topik yang masih lemah dari kuis terakhir. Buka materi, lalu ulangi kuisnya.'
+                  : 'Kerjakan kuis dulu, nanti materi yang perlu diulang akan muncul di sini.'}
+              </p>
             </div>
           </div>
-          {weakMat ? <Link className="cb" href={`/app/material/${weakMat.id}`} style={{ marginTop: 0 }}>Buka materi</Link> : <Link className="cb w" href="/app/upload" style={{ marginTop: 0 }}>Unggah materi</Link>}
-        </div>
-      </div>
+          {weakMat ? (
+            <Link
+              href={`/app/material/${weakMat.id}`}
+              className="inline-flex h-10 items-center justify-center rounded-md bg-accent px-4 text-sm font-medium text-white no-underline hover:bg-accent-hover"
+            >
+              Buka materi
+            </Link>
+          ) : (
+            <Link
+              href="/app/upload"
+              className="inline-flex h-10 items-center justify-center rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink no-underline hover:bg-surface-alt"
+            >
+              Unggah materi
+            </Link>
+          )}
+        </CardBody>
+      </Card>
     </div>
   )
 }
