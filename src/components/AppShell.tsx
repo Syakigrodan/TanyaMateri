@@ -1,10 +1,20 @@
-'use client'
+﻿'use client'
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useState } from 'react'
-import { SidebarTutor } from '@/components/SidebarTutor'
+import {
+  BookOpen,
+  Library,
+  BarChart3,
+  User,
+  LogOut,
+  Plus,
+} from 'lucide-react'
+import { Logo } from '@/components/Mark'
+import { ThemeToggle } from '@/components/ThemeToggle'
+import { FloatingAssistant } from '@/components/FloatingAssistant'
 
 type Props = {
   name: string
@@ -13,33 +23,16 @@ type Props = {
 }
 
 const nav = [
-  { href: '/app', label: 'Materi', icon: 'book' },
-  { href: '/app/library', label: 'Pustaka', icon: 'lib' },
-  { href: '/app/progress', label: 'Progres', icon: 'chart' },
+  { href: '/app', label: 'Beranda', icon: BookOpen },
+  { href: '/app/library', label: 'Pustaka', icon: Library },
+  { href: '/app/progress', label: 'Progres', icon: BarChart3 },
+  { href: '/app/profile', label: 'Profil', icon: User },
 ]
-
-function Icon({ name }: { name: string }) {
-  const common = { className: 'i', viewBox: '0 0 24 24', 'aria-hidden': true as const }
-  if (name === 'book') return <svg {...common}><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20"/></svg>
-  if (name === 'lib') return <svg {...common}><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/><circle cx="7" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="7" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="7" cy="18" r="1" fill="currentColor" stroke="none"/></svg>
-  if (name === 'chart') return <svg {...common}><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20v-12"/></svg>
-  if (name === 'user') return <svg {...common}><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>
-  if (name === 'out') return <svg {...common}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
-  if (name === 'plus') return <svg {...common}><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-  return <svg {...common}><circle cx="12" cy="12" r="9"/></svg>
-}
-
-function getMaterialId(pathname: string): string | null {
-  const m = pathname.match(/^\/app\/material\/([^/]+)/)
-  return m?.[1] || null
-}
 
 export function AppShell({ name, email, children }: Props) {
   const pathname = usePathname()
   const router = useRouter()
   const [busy, setBusy] = useState(false)
-  const initial = (name || email || 'U').trim()[0]?.toUpperCase() || 'U'
-  const materialId = getMaterialId(pathname)
 
   async function logout() {
     setBusy(true)
@@ -50,36 +43,136 @@ export function AppShell({ name, email, children }: Props) {
   }
 
   function isOn(href: string) {
-    if (href === '/app') return pathname === '/app' || pathname.startsWith('/app/material') || pathname.startsWith('/app/upload')
+    if (href === '/app') {
+      return (
+        pathname === '/app' ||
+        pathname.startsWith('/app/material') ||
+        pathname.startsWith('/app/upload')
+      )
+    }
     return pathname === href || pathname.startsWith(href + '/')
   }
 
+  const initial = (name || email || 'U').trim()[0]?.toUpperCase() || 'U'
+
   return (
-    <div className="app">
-      <aside className="rail">
-        <Link className="av" href="/app/profile" aria-label="Profil" title={name || email}>{initial}</Link>
-        {nav.map(item => (
-          <Link key={item.href + item.label} className={`rn ${isOn(item.href) ? 'on' : ''}`} href={item.href}>
-            <span className="c"><Icon name={item.icon} /></span>{item.label}
+    <div className="min-h-screen bg-bg text-ink md:grid md:grid-cols-[240px_minmax(0,1fr)]">
+      {/* Desktop sidebar */}
+      <aside className="sticky top-0 hidden h-screen flex-col border-r border-border bg-surface px-4 py-5 md:flex">
+        <div className="mb-8 px-1">
+          <Link href="/app" className="inline-flex no-underline" aria-label="Beranda TanyaMateri">
+            <Logo size={36} />
           </Link>
-        ))}
-        <div style={{ flex: 1 }} />
-        <Link className={`rn ${isOn('/app/profile') ? 'on' : ''}`} href="/app/profile">
-          <span className="c"><Icon name="user" /></span>Profil
-        </Link>
-        <button className="rn out" onClick={logout} disabled={busy} type="button">
-          <span className="c"><Icon name="out" /></span>{busy ? '...' : 'Keluar'}
-        </button>
+        </div>
+
+        <nav className="flex flex-col gap-1" aria-label="Navigasi utama">
+          {nav.map((item) => {
+            const active = isOn(item.href)
+            const IconComp = item.icon
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium no-underline transition-colors duration-[var(--dur-fast)] ${
+                  active
+                    ? 'bg-accent-soft text-accent'
+                    : 'text-muted hover:bg-surface-alt hover:text-ink'
+                }`}
+              >
+                <IconComp size={18} strokeWidth={1.8} aria-hidden="true" />
+                <span>{item.label}</span>
+              </Link>
+            )
+          })}
+        </nav>
+
+        <div className="mt-6">
+          <Link
+            href="/app/upload"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-white no-underline shadow-sm transition-colors duration-[var(--dur-fast)] hover:bg-accent-hover"
+          >
+            <Plus size={16} strokeWidth={1.8} aria-hidden="true" />
+            Materi baru
+          </Link>
+        </div>
+
+        <div className="mt-auto flex flex-col gap-3 border-t border-border pt-4">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <div className="flex min-w-0 items-center gap-2">
+              <div
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent"
+                aria-hidden="true"
+              >
+                {initial}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-ink">{name || 'Pengguna'}</p>
+                <p className="truncate text-xs text-muted">{email}</p>
+              </div>
+            </div>
+            <ThemeToggle />
+          </div>
+          <button
+            type="button"
+            onClick={logout}
+            disabled={busy}
+            className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted transition-colors duration-[var(--dur-fast)] hover:bg-surface-alt hover:text-ink disabled:opacity-50"
+          >
+            <LogOut size={18} strokeWidth={1.8} aria-hidden="true" />
+            <span>{busy ? 'Keluar...' : 'Keluar'}</span>
+          </button>
+        </div>
       </aside>
 
-      <main className="main">
+      {/* Mobile header */}
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface/95 px-4 py-3 backdrop-blur md:hidden">
+        <Link href="/app" className="inline-flex no-underline" aria-label="Beranda TanyaMateri">
+          <Logo size={30} />
+        </Link>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <button
+            type="button"
+            onClick={logout}
+            disabled={busy}
+            aria-label="Keluar"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-border bg-surface text-muted transition-colors hover:bg-surface-alt hover:text-ink disabled:opacity-50"
+          >
+            <LogOut size={18} strokeWidth={1.8} aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+
+      <main className="min-w-0 px-4 pb-24 pt-5 md:px-8 md:pb-10 md:pt-8">
         {children}
       </main>
 
-      <aside className="chat">
-        <SidebarTutor materialId={materialId} />
-        <div className="small" style={{ marginTop: 10 }}>Masuk sebagai <b>{email}</b></div>
-      </aside>
+      {/* Mobile bottom nav */}
+      <nav
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-border bg-surface/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur md:hidden"
+        aria-label="Navigasi utama"
+      >
+        {nav.map((item) => {
+          const active = isOn(item.href)
+          const IconComp = item.icon
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? 'page' : undefined}
+              className={`flex flex-col items-center gap-1 rounded-md px-2 py-2 text-[11px] font-medium no-underline transition-colors ${
+                active ? 'text-accent' : 'text-muted hover:text-ink'
+              }`}
+            >
+              <IconComp size={20} strokeWidth={1.8} aria-hidden="true" />
+              <span>{item.label}</span>
+            </Link>
+          )
+        })}
+      </nav>
+
+      <FloatingAssistant />
     </div>
   )
 }
