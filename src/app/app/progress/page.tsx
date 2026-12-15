@@ -71,7 +71,7 @@ export default async function ProgressPage() {
                 <Link
                   key={`${g.id}-${i}`}
                   className="pill co"
-                  href={`/app/material/${g.id}`}
+                  href={`/app/material/${g.id}?tab=ringkasan`}
                   title={`Buka ${g.title}`}
                   style={{ textDecoration: 'none' }}
                 >
