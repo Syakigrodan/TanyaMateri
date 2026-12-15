@@ -1,4 +1,4 @@
-﻿# TanyaMateri
+# TanyaMateri
 
 Aplikasi web belajar untuk mahasiswa Indonesia. Unggah materi kuliah, lalu dapatkan ringkasan, kuis, flashcard, dan tutor AI yang jawabannya hanya berdasarkan materi yang kamu unggah.
 

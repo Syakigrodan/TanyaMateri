@@ -1,4 +1,4 @@
-﻿import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { getOwnedMaterial, clampMaterialText } from '@/lib/material'
 import { generate, extractJson, friendlyAiError } from '@/lib/ai/provider'
 import { normalizeQuestion, type QuizQuestion } from '@/lib/quiz'
