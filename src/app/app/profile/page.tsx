@@ -1,73 +1,154 @@
 import Link from 'next/link'
+import { BookOpen, Upload, Library, BarChart3, ArrowUpRight } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { LogoutButton } from '@/components/LogoutButton'
+import { ThemeToggle } from '@/components/ThemeToggle'
+import { Badge, Card, CardBody, Icon } from '@/components/ui'
 
 export const dynamic = 'force-dynamic'
 
+const QUICK_LINKS = [
+  {
+    href: '/app',
+    title: 'Beranda materi',
+    desc: 'Lihat materi terbaru dan lanjutkan belajar.',
+    icon: BookOpen,
+  },
+  {
+    href: '/app/upload',
+    title: 'Unggah materi',
+    desc: 'Tambah PDF, PPT, DOCX, teks, atau foto catatan.',
+    icon: Upload,
+  },
+  {
+    href: '/app/library',
+    title: 'Pustaka materi',
+    desc: 'Cari dan kelola semua materi yang sudah kamu simpan.',
+    icon: Library,
+  },
+  {
+    href: '/app/progress',
+    title: 'Progres belajar',
+    desc: 'Pantau skor kuis dan topik yang perlu diulang.',
+    icon: BarChart3,
+  },
+]
+
 export default async function ProfilePage() {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
   const name = (user?.user_metadata?.name as string) || (user?.email?.split('@')[0] ?? 'Pengguna')
   const email = user?.email || '-'
   const initial = (name || email || 'U').trim()[0]?.toUpperCase() || 'U'
 
-  const { count: materialCount } = await supabase.from('materials').select('id', { count: 'exact', head: true })
-  const { count: attemptCount } = await supabase.from('quiz_attempts').select('id', { count: 'exact', head: true })
+  const { count: materialCount } = await supabase
+    .from('materials')
+    .select('id', { count: 'exact', head: true })
+  const { count: attemptCount } = await supabase
+    .from('quiz_attempts')
+    .select('id', { count: 'exact', head: true })
 
   return (
-    <div>
-      <div className="sec" style={{ marginTop: 0 }}>
-        <div>
-          <h2 style={{ fontSize: 28 }}>Profil</h2>
-          <p className="sub">Kelola akun dan akses cepat ke aktivitas belajarmu.</p>
-        </div>
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div>
+        <h1 className="font-display text-3xl font-bold tracking-tight text-ink">Profil</h1>
+        <p className="mt-1 text-sm text-muted">
+          Kelola akun, preferensi tampilan, dan akses cepat ke aktivitas belajarmu.
+        </p>
       </div>
 
-      <div className="card white" style={{ display: 'flex', gap: 18, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-          <div style={{ width: 64, height: 64, borderRadius: 20, background: 'var(--cl)', color: 'var(--co)', display: 'grid', placeItems: 'center', fontSize: 26, fontWeight: 800, flex: 'none' }}>
-            {initial}
+      {/* Account Card */}
+      <Card>
+        <CardBody className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-4">
+            <div
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-accent-soft font-display text-xl font-bold text-accent"
+              aria-hidden="true"
+            >
+              {initial}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate font-display text-xl font-bold text-ink">{name}</p>
+              <p className="truncate text-sm text-muted">{email}</p>
+            </div>
           </div>
-          <div>
-            <p style={{ margin: 0, fontSize: 24, fontWeight: 800, color: 'var(--tx)' }}>{name}</p>
-            <p className="muted" style={{ marginTop: 4 }}>{email}</p>
-          </div>
+          <LogoutButton />
+        </CardBody>
+      </Card>
+
+      {/* Theme & Stats */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardBody>
+            <p className="text-xs font-medium text-muted">Materi tersimpan</p>
+            <p className="mt-1 font-display text-3xl font-bold text-ink">{materialCount ?? 0}</p>
+          </CardBody>
+        </Card>
+        <Card>
+          <CardBody>
+            <p className="text-xs font-medium text-muted">Kuis dikerjakan</p>
+            <p className="mt-1 font-display text-3xl font-bold text-ink">{attemptCount ?? 0}</p>
+          </CardBody>
+        </Card>
+        <Card>
+          <CardBody className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-medium text-muted">Status akun</p>
+              <p className="mt-1 font-display text-2xl font-bold text-ink">Aktif</p>
+            </div>
+            <Badge tone="success">Terhubung</Badge>
+          </CardBody>
+        </Card>
+        <Card>
+          <CardBody className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-medium text-muted">Tema tampilan</p>
+              <p className="mt-1 text-sm font-medium text-ink">Terang / Gelap</p>
+            </div>
+            <ThemeToggle />
+          </CardBody>
+        </Card>
+      </div>
+
+      <p className="text-xs text-muted">
+        Materi dan riwayat kuis bersifat pribadi dan hanya dapat diakses dari akun ini.
+      </p>
+
+      {/* Quick links */}
+      <section className="space-y-3" aria-labelledby="akses-cepat-heading">
+        <h2 id="akses-cepat-heading" className="font-display text-2xl font-bold text-ink">
+          Akses cepat
+        </h2>
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          {QUICK_LINKS.map((item) => (
+            <Link key={item.href} href={item.href} className="group block no-underline">
+              <Card className="h-full transition-colors group-hover:border-accent/50">
+                <CardBody className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-surface-alt text-accent">
+                      <Icon icon={item.icon} size={18} />
+                    </div>
+                    <div>
+                      <p className="font-display text-base font-semibold text-ink group-hover:text-accent">
+                        {item.title}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted">{item.desc}</p>
+                    </div>
+                  </div>
+                  <ArrowUpRight
+                    size={16}
+                    strokeWidth={1.8}
+                    className="shrink-0 text-muted group-hover:text-accent"
+                    aria-hidden="true"
+                  />
+                </CardBody>
+              </Card>
+            </Link>
+          ))}
         </div>
-        <LogoutButton className="cb w" />
-      </div>
-
-      <div className="stt" style={{ marginTop: 18 }}>
-        <div><b>{materialCount ?? 0}</b>Materi tersimpan</div>
-        <div><b>{attemptCount ?? 0}</b>Kuis dikerjakan</div>
-        <div><b>Aktif</b>Status akun</div>
-      </div>
-      <p className="note" style={{ marginTop: 0 }}>Materi dan riwayat kuis hanya bisa diakses dari akun ini.</p>
-
-      <div className="sec">
-        <div>
-          <h2 style={{ fontSize: 24 }}>Akses cepat</h2>
-          <p className="sub">Lanjutkan aktivitas belajarmu.</p>
-        </div>
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
-        <Link className="card white" href="/app" style={{ textDecoration: 'none', display: 'block' }}>
-          <p style={{ margin: 0, fontWeight: 700, fontSize: 18, color: 'var(--tx)' }}>Beranda materi</p>
-          <p className="muted" style={{ marginTop: 6 }}>Lihat materi terbaru dan lanjutkan belajar.</p>
-        </Link>
-        <Link className="card white" href="/app/upload" style={{ textDecoration: 'none', display: 'block' }}>
-          <p style={{ margin: 0, fontWeight: 700, fontSize: 18, color: 'var(--tx)' }}>Unggah materi</p>
-          <p className="muted" style={{ marginTop: 6 }}>Tambah PDF, PPT, DOCX, teks, atau foto catatan.</p>
-        </Link>
-        <Link className="card white" href="/app/library" style={{ textDecoration: 'none', display: 'block' }}>
-          <p style={{ margin: 0, fontWeight: 700, fontSize: 18, color: 'var(--tx)' }}>Pustaka materi</p>
-          <p className="muted" style={{ marginTop: 6 }}>Lihat semua materi yang sudah kamu simpan.</p>
-        </Link>
-        <Link className="card white" href="/app/progress" style={{ textDecoration: 'none', display: 'block' }}>
-          <p style={{ margin: 0, fontWeight: 700, fontSize: 18, color: 'var(--tx)' }}>Progres belajar</p>
-          <p className="muted" style={{ marginTop: 6 }}>Pantau skor kuis dan topik yang perlu diulang.</p>
-        </Link>
-      </div>
+      </section>
     </div>
   )
 }

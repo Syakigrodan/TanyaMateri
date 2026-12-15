@@ -2,11 +2,13 @@
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { LogOut } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
-export function LogoutButton({ className = 'cb w' }: { className?: string }) {
+export function LogoutButton({ className }: { className?: string }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
+
   async function logout() {
     setBusy(true)
     const supabase = createClient()
@@ -14,5 +16,19 @@ export function LogoutButton({ className = 'cb w' }: { className?: string }) {
     router.push('/')
     router.refresh()
   }
-  return <button type="button" className={className} onClick={logout} disabled={busy} style={{ marginTop: 0 }}>{busy ? 'Keluar...' : 'Keluar'}</button>
+
+  return (
+    <button
+      type="button"
+      onClick={logout}
+      disabled={busy}
+      className={
+        className ??
+        'inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-alt disabled:opacity-50'
+      }
+    >
+      <LogOut size={16} strokeWidth={1.8} aria-hidden="true" />
+      <span>{busy ? 'Keluar...' : 'Keluar'}</span>
+    </button>
+  )
 }
