@@ -4,7 +4,7 @@ export function Skeleton({ className = '', ...rest }: HTMLAttributes<HTMLDivElem
   return (
     <div
       aria-hidden="true"
-      className={`animate-pulse rounded-md bg-surface-alt ${className}`}
+      className={`tm-shimmer rounded-md bg-surface-alt ${className}`}
       {...rest}
     />
   )

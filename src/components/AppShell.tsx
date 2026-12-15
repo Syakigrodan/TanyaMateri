@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   BookOpen,
   Library,
@@ -11,10 +11,12 @@ import {
   User,
   LogOut,
   Plus,
+  Search,
 } from 'lucide-react'
 import { Logo } from '@/components/Mark'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { FloatingAssistant } from '@/components/FloatingAssistant'
+import { CommandPalette } from '@/components/CommandPalette'
 
 type Props = {
   name: string
@@ -33,6 +35,18 @@ export function AppShell({ name, email, children }: Props) {
   const pathname = usePathname()
   const router = useRouter()
   const [busy, setBusy] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPaletteOpen((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   async function logout() {
     setBusy(true)
@@ -59,11 +73,25 @@ export function AppShell({ name, email, children }: Props) {
     <div className="min-h-screen bg-bg text-ink md:grid md:grid-cols-[240px_minmax(0,1fr)]">
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen flex-col border-r border-border bg-surface px-4 py-5 md:flex">
-        <div className="mb-8 px-1">
+        <div className="mb-6 px-1">
           <Link href="/app" className="inline-flex no-underline" aria-label="Beranda TanyaMateri">
             <Logo size={36} />
           </Link>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setPaletteOpen(true)}
+          className="mb-4 flex items-center justify-between gap-2 rounded-md border border-border bg-bg px-3 py-2 text-xs text-muted transition-colors hover:border-accent/50 hover:text-ink"
+        >
+          <span className="inline-flex items-center gap-2">
+            <Search size={14} strokeWidth={1.8} aria-hidden="true" />
+            Cari cepat...
+          </span>
+          <kbd className="rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] font-medium text-muted">
+            Ctrl K
+          </kbd>
+        </button>
 
         <nav className="flex flex-col gap-1" aria-label="Navigasi utama">
           {nav.map((item) => {
@@ -131,6 +159,14 @@ export function AppShell({ name, email, children }: Props) {
           <Logo size={30} />
         </Link>
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Pencarian cepat"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-border bg-surface text-muted transition-colors hover:bg-surface-alt hover:text-ink"
+          >
+            <Search size={18} strokeWidth={1.8} aria-hidden="true" />
+          </button>
           <ThemeToggle />
           <button
             type="button"
@@ -173,6 +209,7 @@ export function AppShell({ name, email, children }: Props) {
       </nav>
 
       <FloatingAssistant />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   )
 }

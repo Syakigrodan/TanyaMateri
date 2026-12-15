@@ -31,7 +31,8 @@ export function Field({ label, hint, error, children, className = '' }: FieldPro
     ? cloneElement(children, {
         id: controlId,
         'aria-invalid': error ? true : undefined,
-        'aria-describedby': childProps?.['aria-describedby'] ?? describedBy,
+        'aria-describedby':
+          [childProps?.['aria-describedby'], describedBy].filter(Boolean).join(' ') || undefined,
       })
     : children
 

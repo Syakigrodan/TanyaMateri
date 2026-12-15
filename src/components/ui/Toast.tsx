@@ -39,8 +39,6 @@ const toneIcons: Record<ToastTone, LucideIcon> = {
   warn: AlertTriangle,
 }
 
-const toastStyles = `@keyframes tm-toast-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}@media (prefers-reduced-motion:reduce){[data-tm-toast]{animation:none!important}}`
-
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastEntry[]>([])
   const [mounted, setMounted] = useState(false)
@@ -82,38 +80,35 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       {mounted &&
         createPortal(
-          <>
-            <style dangerouslySetInnerHTML={{ __html: toastStyles }} />
-            <div
-              role="region"
-              aria-label="Notifikasi"
-              aria-live="polite"
-              className="pointer-events-none fixed right-4 top-4 z-[100] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2"
-            >
-              {toasts.map((toast) => {
-                const Glyph = toneIcons[toast.tone]
-                return (
-                  <div
-                    key={toast.id}
-                    data-tm-toast
-                    style={{ animation: 'tm-toast-in var(--dur-base) var(--ease-out) both' }}
-                    className={`pointer-events-auto flex items-start gap-2 rounded-md border px-3 py-2.5 shadow-md ${toneClasses[toast.tone]}`}
+          <div
+            role="region"
+            aria-label="Notifikasi"
+            aria-live="polite"
+            className="pointer-events-none fixed right-4 top-4 z-[100] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2"
+          >
+            {toasts.map((toast) => {
+              const Glyph = toneIcons[toast.tone]
+              return (
+                <div
+                  key={toast.id}
+                  data-tm-toast
+                  style={{ animation: 'tm-toast-in var(--dur-base) var(--ease-out) both' }}
+                  className={`pointer-events-auto flex items-start gap-2 rounded-md border px-3 py-2.5 shadow-md ${toneClasses[toast.tone]}`}
+                >
+                  <Glyph size={18} strokeWidth={1.8} className="mt-px shrink-0" aria-hidden="true" />
+                  <span className="flex-1 text-sm leading-snug">{toast.message}</span>
+                  <button
+                    type="button"
+                    onClick={() => dismiss(toast.id)}
+                    aria-label="Tutup notifikasi"
+                    className="shrink-0 text-muted transition-colors duration-150 hover:text-ink"
                   >
-                    <Glyph size={18} strokeWidth={1.8} className="mt-px shrink-0" aria-hidden="true" />
-                    <span className="flex-1 text-sm leading-snug">{toast.message}</span>
-                    <button
-                      type="button"
-                      onClick={() => dismiss(toast.id)}
-                      aria-label="Tutup notifikasi"
-                      className="shrink-0 text-muted transition-colors duration-150 hover:text-ink"
-                    >
-                      <X size={16} strokeWidth={1.8} aria-hidden="true" />
-                    </button>
-                  </div>
-                )
-              })}
-            </div>
-          </>,
+                    <X size={16} strokeWidth={1.8} aria-hidden="true" />
+                  </button>
+                </div>
+              )
+            })}
+          </div>,
           document.body,
         )}
     </ToastContext.Provider>

@@ -155,19 +155,86 @@ h3,
   transform: rotateY(180deg);
 }
 
+/* Task 8: Global motion primitives */
+@keyframes tm-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tm-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes tm-pulse-soft {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes tm-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.reveal {
+  animation: tm-fade-up var(--dur-base) var(--ease-out) both;
+}
+
+.tm-shimmer {
+  background-color: var(--surface-alt);
+  background-image: linear-gradient(
+    90deg,
+    var(--surface-alt) 0%,
+    var(--surface) 50%,
+    var(--surface-alt) 100%
+  );
+  background-size: 200% 100%;
+  animation: tm-shimmer 1.6s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .tm-q-enter {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .tm-q-enter,
+  .reveal {
     animation: none;
+  }
+  .tm-shimmer {
+    animation: none;
+    background: var(--surface-alt);
   }
   .tm-fc-card {
     transform-style: flat;
-    transition: opacity 120ms linear;
   }
   .tm-fc-card.is-flipped {
     transform: none;
-  }
-  .tm-fc-face {
-    transition: opacity 120ms linear;
   }
   .tm-fc-card.is-flipped .tm-fc-front {
     opacity: 0;
