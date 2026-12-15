@@ -109,3 +109,75 @@ h3,
   background: var(--accent-soft);
   color: var(--ink);
 }
+
+/* Task 6: Quiz & Flashcard motion */
+@keyframes tm-q-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tm-q-enter {
+  animation: tm-q-enter 180ms var(--ease-out) both;
+}
+
+.tm-opt {
+  transition: background-color 200ms var(--ease-out), border-color 200ms var(--ease-out), color 200ms var(--ease-out);
+}
+
+.tm-fc-scene {
+  perspective: 1000px;
+}
+
+.tm-fc-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+
+.tm-fc-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.tm-fc-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.tm-fc-back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-q-enter {
+    animation: none;
+  }
+  .tm-fc-card {
+    transform-style: flat;
+    transition: opacity 120ms linear;
+  }
+  .tm-fc-card.is-flipped {
+    transform: none;
+  }
+  .tm-fc-face {
+    transition: opacity 120ms linear;
+  }
+  .tm-fc-card.is-flipped .tm-fc-front {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .tm-fc-card:not(.is-flipped) .tm-fc-back {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .tm-fc-back {
+    transform: none;
+  }
+}
