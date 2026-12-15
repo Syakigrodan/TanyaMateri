@@ -64,10 +64,12 @@ function localCheckShortAnswer(answer: string, sampleAnswer: string, keywords?: 
     .map(normalizeAnswerText)
     .flatMap(k => k.split(' '))
     .filter(k => k.length > 2)
-  if (tokens.length === 0) return false
   const answerTokens = answerNorm.split(' ').filter(Boolean)
   const hits = tokens.filter(k => answerTokens.includes(k)).length
-  return hits / tokens.length >= 0.5
+  const keywordRatio = tokens.length ? hits / tokens.length : 0
+  const sampleTokens = sampleNorm.split(' ').filter(t => t.length > 2)
+  const sharedMeaningful = sampleTokens.filter(t => answerTokens.includes(t)).length
+  return keywordRatio >= 0.3 || sharedMeaningful >= 3
 }
 
 export function MaterialWorkspace({ material, initialSummary, initialQuiz, initialFlashcards, initialMessages, initialAttempts, initialTab }: {
@@ -620,8 +622,8 @@ export function MaterialWorkspace({ material, initialSummary, initialQuiz, initi
 
               {!result ? (
                 <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <button className="cb" onClick={submitQuiz} disabled={loading === 'attempt'}>{loading === 'attempt' ? 'Menilai...' : (quizMode === 'langsung' ? 'Selesai & simpan nilai' : 'Kumpulkan jawaban')}</button>
-                  <span className="small">Jawaban dan nilai akan disimpan ke progres.</span>
+                  <button className="cb" onClick={submitQuiz} disabled={loading === 'attempt'}>{loading === 'attempt' ? 'Menyimpan nilai...' : 'Selesaikan & simpan nilai'}</button>
+                  <span className="small">{quizMode === 'langsung' ? 'Cek cepat di tiap soal bersifat sementara. Nilai akhir yang tersimpan ke progres dihitung saat kamu menekan tombol ini.' : 'Jawaban diperiksa otomatis dan nilai akan disimpan ke progres.'}</span>
                 </div>
               ) : (
                 <div className="ov">

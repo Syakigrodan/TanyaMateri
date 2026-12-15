@@ -48,7 +48,20 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     for (let i = 0; i < questions.length; i++) {
       const q: any = questions[i]
       const nq = normalizeQuestion(q, resolveQuestionType(q?.type))
-      if (!nq) continue
+      if (!nq) {
+        per.push({
+          type: 'mc',
+          correct: false,
+          earned: 0,
+          points: 0,
+          explanation: 'Soal tidak valid.',
+          topic: 'Soal tidak valid',
+          answer_index: 0,
+          options: [],
+          userAnswer: answers?.[i] ?? null,
+        })
+        continue
+      }
 
       const graded = gradeAnswer(nq, answers?.[i])
       pointsTotal += nq.points
