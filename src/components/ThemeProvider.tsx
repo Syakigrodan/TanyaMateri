@@ -12,24 +12,33 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined)
 
-function getInitialTheme(): Theme {
+function resolveTheme(): Theme {
   if (typeof document !== 'undefined') {
     const current = document.documentElement.dataset.theme
     if (current === 'light' || current === 'dark') return current
   }
-  if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-    return 'dark'
+  if (typeof window !== 'undefined') {
+    if (localStorage.getItem('tm-theme') === 'dark') return 'dark'
+    if (localStorage.getItem('tm-theme') === 'light') return 'light'
+    if (window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark'
   }
   return 'light'
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(getInitialTheme)
+  const [theme, setTheme] = useState<Theme>('light')
+  const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
+    setTheme(resolveTheme())
+    setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    if (!mounted) return
     localStorage.setItem('tm-theme', theme)
     document.documentElement.dataset.theme = theme
-  }, [theme])
+  }, [theme, mounted])
 
   const toggle = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
 
