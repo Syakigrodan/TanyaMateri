@@ -31,14 +31,10 @@ export default async function ProgressPage() {
 
   const totalAttempts = (attempts || []).length
   const avg = totalAttempts ? Math.round((attempts || []).reduce((acc, a) => acc + (a.total ? (a.score / a.total) * 100 : 0), 0) / totalAttempts) : null
-  const weakAll: string[] = []
-  for (const a of (attempts || []).slice(0, 30)) {
-    const wt = Array.isArray(a.weak_topics) ? a.weak_topics : []
-    for (const t of wt) { const s = String(t); if (s && !weakAll.includes(s)) weakAll.push(s) }
-  }
-
-  const mastered = Array.from(byMaterial.entries()).filter(([, v]) => v.best >= 80).length
-  const needsReview = Array.from(byMaterial.entries()).filter(([, v]) => v.best < 70).length
+  const materialTitle = new Map((materials || []).map(m => [m.id, m.title]))
+  const weakGroups = Array.from(byMaterial.entries())
+    .filter(([, v]) => v.weak.length > 0)
+    .map(([id, v]) => ({ id, title: materialTitle.get(id) || 'Materi', weak: v.weak }))
 
   return (
     <div>
@@ -51,20 +47,39 @@ export default async function ProgressPage() {
 
       {(mErr || aErr) && <div className="warn" style={{ marginBottom: 16 }}>Sebagian data gagal dimuat: {mErr?.message || aErr?.message}</div>}
 
-      <div className="grid3" style={{ marginBottom: 22 }}>
-        <div className="kpi"><span>Rata-rata skor</span><b>{avg === null ? '—' : `${avg}%`}</b></div>
-        <div className="kpi"><span>Materi dikuasai (≥80%)</span><b>{mastered}</b></div>
-        <div className="kpi"><span>Perlu diulang</span><b>{needsReview}</b></div>
+      <div className="stt" style={{ marginBottom: 22 }}>
+        <div><b>{materials?.length ?? 0}</b>Total materi</div>
+        <div><b>{totalAttempts}</b>Percobaan kuis</div>
+        <div><b>{avg === null ? '—' : `${avg}%`}</b>Rata-rata skor</div>
       </div>
+
+      {totalAttempts === 0 && (materials?.length ?? 0) > 0 && (
+        <div className="warn" style={{ marginBottom: 20 }}>
+          Belum ada percobaan kuis. <Link href="/app" style={{ color: 'var(--pu)', fontWeight: 700 }}>Buka materi</Link> lalu kerjakan kuis untuk melihat progres di sini.
+        </div>
+      )}
 
       <div className="card white" style={{ marginBottom: 20 }}>
         <h3 style={{ fontSize: 20, marginBottom: 10 }}>Topik yang perlu diulang</h3>
-        {weakAll.length === 0 ? (
+        {weakGroups.length === 0 ? (
           <p className="muted">Belum ada topik lemah. Kerjakan kuis dulu, lalu topik yang salah akan muncul di sini.</p>
         ) : (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {weakAll.slice(0, 12).map((t, i) => <span key={i} className="pill co">{t}</span>)}
-          </div>
+          <>
+            <p className="small" style={{ marginBottom: 10 }}>Klik topik untuk membuka materinya. Ulangi bagian yang masih lemah lewat kuis.</p>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {weakGroups.flatMap(g => g.weak.slice(0, 2).map((t, i) => (
+                <Link
+                  key={`${g.id}-${i}`}
+                  className="pill co"
+                  href={`/app/material/${g.id}`}
+                  title={`Buka ${g.title}`}
+                  style={{ textDecoration: 'none' }}
+                >
+                  {t} <span style={{ fontWeight: 600, opacity: 0.75 }}>· {g.title.length > 22 ? g.title.slice(0, 20) + '…' : g.title}</span>
+                </Link>
+              ))).slice(0, 12)}
+            </div>
+          </>
         )}
       </div>
 
@@ -92,7 +107,7 @@ export default async function ProgressPage() {
                     {p && p.weak.length > 0 ? ` · perlu diulang: ${p.weak.slice(0, 2).join(', ')}` : ''}
                   </small>
                 </div>
-                <div className="act"><span className="badge">{best === null ? 'Belum dikerjakan' : best >= 80 ? 'Dikuasai' : 'Perlu diulang'}</span></div>
+                <div className="act"><span className="badge">{best === null ? 'Belum dikerjakan' : best >= 80 ? 'Dikuasai' : 'Pahami ulang'}</span></div>
               </Link>
             )
           })}

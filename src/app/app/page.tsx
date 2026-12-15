@@ -23,9 +23,27 @@ export default async function AppHome({ searchParams }: { searchParams: { q?: st
   const { data: materials, error } = await query
   const filtered = (materials || []).filter(m => !type || type === 'all' ? true : (m.file_type || '').toLowerCase() === type || (type === 'foto' && ['png','jpg','jpeg','webp'].includes((m.file_type||'').toLowerCase())) || (type === 'teks' && ['txt','md','csv'].includes((m.file_type||'').toLowerCase())))
 
-  const { data: attempts } = await supabase.from('quiz_attempts').select('score,total,weak_topics,material_id').order('created_at', { ascending: false }).limit(20)
+  const [{ data: attempts }, { data: latestRows }, { count: materialTotal }, { count: attemptTotal }] = await Promise.all([
+    supabase.from('quiz_attempts').select('score,total,weak_topics,material_id').order('created_at', { ascending: false }).limit(50),
+    supabase.from('materials').select('id,title,file_type,created_at,extracted_text').order('created_at', { ascending: false }).limit(12),
+    supabase.from('materials').select('id', { count: 'exact', head: true }),
+    supabase.from('quiz_attempts').select('id', { count: 'exact', head: true }),
+  ])
+
+  const latest = ((latestRows || []).find(m => (m.extracted_text || '').trim().length < 30) || (latestRows || [])[0] || null) as any
+  const latestNeedsText = !!latest && (latest.extracted_text || '').trim().length < 30
+
   const weak = (attempts || []).find(a => a.total > 0 && (a.score / a.total) < 0.7)
-  const weakMat = weak ? (materials || []).find(m => m.id === weak.material_id) : null
+  let weakMat: { id: string; title: string } | null = null
+  if (weak) {
+    const { data: wm } = await supabase.from('materials').select('id,title').eq('id', weak.material_id).maybeSingle()
+    weakMat = wm || null
+  }
+
+  const scored = (attempts || []).filter(a => a.total > 0)
+  const avgScore = scored.length
+    ? Math.round(scored.reduce((acc, a) => acc + (a.score / a.total) * 100, 0) / scored.length)
+    : null
 
   const cats = [
     { key: '', label: 'Semua', color: '#7966B3', mark: 'Semua' },
@@ -41,6 +59,39 @@ export default async function AppHome({ searchParams }: { searchParams: { q?: st
       <div style={{ paddingBottom: 18 }}>
         <h1 style={{ fontSize: 34, lineHeight: 1.15, margin: 0, color: 'var(--tx)' }}>Selamat datang, {name || 'Teman'}!</h1>
         <p style={{ marginTop: 6, color: 'var(--mu)', fontSize: 18 }}>Mau belajar apa hari ini?</p>
+      </div>
+
+      <div className="card" style={{ display: 'flex', gap: 18, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', background: 'linear-gradient(120deg,#EFE9FB,#FBE5E1)', marginBottom: 16 }}>
+        <div style={{ minWidth: 0 }}>
+          <h2 style={{ fontSize: 24, margin: 0, color: 'var(--tx)' }}>Mulai dari materi kuliahmu</h2>
+          <p className="sub">Unggah PDF, PPT, DOCX, teks, atau foto catatan. Ringkasan, kuis, dan flashcard dibuat hanya dari materimu.</p>
+        </div>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <Link className="cb" href="/app/upload" style={{ marginTop: 0 }}>Unggah materi baru</Link>
+          <Link className="cb w" href="/app/library" style={{ marginTop: 0 }}>Buka pustaka</Link>
+        </div>
+      </div>
+
+      {latest && (
+        <div className="card" style={{ display: 'flex', gap: 16, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', marginBottom: 16 }}>
+          <div style={{ display: 'flex', gap: 14, alignItems: 'center', minWidth: 0 }}>
+            <div style={{ width: 48, height: 48, borderRadius: 14, background: colorFor(latest.file_type), color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 12, flex: 'none' }}>
+              {(latest.file_type || 'FILE').slice(0, 4).toUpperCase()}
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <p className="small" style={{ fontWeight: 700 }}>Lanjutkan belajar</p>
+              <p style={{ margin: '2px 0 0', fontSize: 19, fontWeight: 700, color: 'var(--tx)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{latest.title}</p>
+              <p className="small">{latestNeedsText ? 'Teks materi masih perlu dicek sebelum fitur AI bisa dipakai.' : `Ditambahkan ${fmtDate(latest.created_at)}`}</p>
+            </div>
+          </div>
+          <Link className="cb" href={`/app/material/${latest.id}${latestNeedsText ? '' : '?tab=ringkasan'}`} style={{ marginTop: 0 }}>{latestNeedsText ? 'Cek materi' : 'Lanjutkan'}</Link>
+        </div>
+      )}
+
+      <div className="g3" style={{ marginTop: 0, marginBottom: 18 }}>
+        <div className="kpi"><span>Materi tersimpan</span><b>{materialTotal ?? 0}</b></div>
+        <div className="kpi"><span>Kuis dikerjakan</span><b>{attemptTotal ?? 0}</b></div>
+        <div className="kpi"><span>Rata-rata skor (terbaru)</span><b>{avgScore === null ? '—' : `${avgScore}%`}</b></div>
       </div>
 
       <form className="top" style={{ marginBottom: 6 }}>
@@ -74,7 +125,7 @@ export default async function AppHome({ searchParams }: { searchParams: { q?: st
       <div className="sec" style={{ margin: '0 0 14px' }}>
         <div>
           <h2 style={{ fontSize: 26 }}>Materi kamu</h2>
-          <p className="sub">Pilih materi untuk mulai belajar.</p>
+          <p className="sub">{filtered.length > 0 ? `${filtered.length} materi${q || type ? ' cocok' : ' terbaru'} ditampilkan.` : 'Pilih materi untuk mulai belajar.'}</p>
         </div>
       </div>
 
@@ -82,7 +133,9 @@ export default async function AppHome({ searchParams }: { searchParams: { q?: st
         <div className="empty">
           <p style={{ fontWeight: 700, fontSize: 18, color: 'var(--tx)' }}>{q || type ? 'Tidak ada materi yang cocok.' : 'Belum ada materi'}</p>
           <p style={{ marginTop: 6 }}>{q || type ? 'Coba kata kunci atau kategori lain.' : 'Unggah PDF, PPT, DOCX, teks, atau foto catatan untuk mulai belajar.'}</p>
-          {!q && !type && <Link className="cb" href="/app/upload" style={{ marginTop: 16 }}>Unggah materi pertama</Link>}
+          {q || type
+            ? <Link className="cb w" href="/app" style={{ marginTop: 16 }}>Reset pencarian</Link>
+            : <Link className="cb" href="/app/upload" style={{ marginTop: 16 }}>Unggah materi pertama</Link>}
         </div>
       ) : (
         <div className="shelf">
@@ -112,10 +165,10 @@ export default async function AppHome({ searchParams }: { searchParams: { q?: st
             </div>
             <div>
               <p style={{ fontWeight: 700, fontSize: 20, margin: 0, color: 'var(--tx)' }}>{weakMat ? `${weakMat.title} perlu diulang` : 'Belum ada materi yang perlu diulang'}</p>
-              <p className="muted" style={{ marginTop: 4 }}>{weakMat ? 'Ada topik yang masih lemah dari hasil kuis terakhir. Ayo ulangi sebentar.' : 'Kerjakan kuis dulu, nanti topik yang perlu diulang akan muncul di sini.'}</p>
+              <p className="muted" style={{ marginTop: 4 }}>{weakMat ? 'Ada topik yang masih lemah dari kuis terakhir. Buka materi, lalu ulangi kuisnya.' : 'Kerjakan kuis dulu, nanti topik yang perlu diulang akan muncul di sini.'}</p>
             </div>
           </div>
-          {weakMat ? <Link className="cb" href={`/app/material/${weakMat.id}`} style={{ marginTop: 0 }}>Ulangi sekarang</Link> : <Link className="cb w" href="/app/upload" style={{ marginTop: 0 }}>Unggah materi</Link>}
+          {weakMat ? <Link className="cb" href={`/app/material/${weakMat.id}`} style={{ marginTop: 0 }}>Buka materi</Link> : <Link className="cb w" href="/app/upload" style={{ marginTop: 0 }}>Unggah materi</Link>}
         </div>
       </div>
     </div>

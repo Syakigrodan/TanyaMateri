@@ -36,11 +36,12 @@ export default async function ProfilePage() {
         <LogoutButton className="cb w" />
       </div>
 
-      <div className="stats" style={{ marginTop: 18 }}>
-        <div className="stat"><p className="n">{materialCount ?? 0}</p><p className="l">Materi</p></div>
-        <div className="stat"><p className="n">{attemptCount ?? 0}</p><p className="l">Kuis dikerjakan</p></div>
-        <div className="stat"><p className="n">Aktif</p><p className="l">Status akun</p></div>
+      <div className="stt" style={{ marginTop: 18 }}>
+        <div><b>{materialCount ?? 0}</b>Materi tersimpan</div>
+        <div><b>{attemptCount ?? 0}</b>Kuis dikerjakan</div>
+        <div><b>Aktif</b>Status akun</div>
       </div>
+      <p className="note" style={{ marginTop: 0 }}>Materi dan riwayat kuis hanya bisa diakses dari akun ini.</p>
 
       <div className="sec">
         <div>
@@ -50,6 +51,10 @@ export default async function ProfilePage() {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
+        <Link className="card white" href="/app" style={{ textDecoration: 'none', display: 'block' }}>
+          <p style={{ margin: 0, fontWeight: 700, fontSize: 18, color: 'var(--tx)' }}>Beranda materi</p>
+          <p className="muted" style={{ marginTop: 6 }}>Lihat materi terbaru dan lanjutkan belajar.</p>
+        </Link>
         <Link className="card white" href="/app/upload" style={{ textDecoration: 'none', display: 'block' }}>
           <p style={{ margin: 0, fontWeight: 700, fontSize: 18, color: 'var(--tx)' }}>Unggah materi</p>
           <p className="muted" style={{ marginTop: 6 }}>Tambah PDF, PPT, DOCX, teks, atau foto catatan.</p>

@@ -14,16 +14,24 @@ function colorFor(t?: string | null) {
 export default async function LibraryPage({ searchParams }: { searchParams: { q?: string } }) {
   const supabase = await createClient()
   const q = (searchParams?.q || '').trim()
-  let query = supabase.from('materials').select('id,title,file_type,file_name,created_at').order('created_at', { ascending: false }).limit(100)
+  let query = supabase.from('materials').select('id,title,file_type,file_name,created_at', { count: 'exact' }).order('created_at', { ascending: false }).limit(100)
   if (q) query = query.ilike('title', `%${q}%`)
-  const { data: materials, error } = await query
+  const { data: materials, error, count } = await query
+  const total = count ?? materials?.length ?? 0
+  const shown = materials?.length ?? 0
 
   return (
     <div>
       <div className="sec" style={{ marginTop: 0 }}>
         <div>
           <h2 style={{ fontSize: 28 }}>Pustaka materi</h2>
-          <p className="sub">Semua materi yang pernah kamu unggah.</p>
+          <p className="sub">
+            {error
+              ? 'Semua materi yang pernah kamu unggah.'
+              : q
+                ? `${total} materi cocok dengan "${q}".`
+                : `${total} materi tersimpan${shown < total ? `, menampilkan ${shown} terbaru` : ''}.`}
+          </p>
         </div>
         <Link className="cb sm" href="/app/upload">+ Unggah</Link>
       </div>

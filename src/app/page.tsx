@@ -36,14 +36,14 @@ export default function Landing() {
         <div className="hero-copy reveal">
           <span className="pill">Belajar jadi lebih santai</span>
           <h1>Ubah materi kuliah jadi <em>bahan belajar</em> yang bikin paham</h1>
-          <p className="lead">Unggah PDF, PPT, DOCX, atau foto catatan. TanyaMateri membuat ringkasan, flashcard, dan kuis, lalu menjawab pertanyaanmu hanya dari materimu sendiri.</p>
+          <p className="lead">Unggah materi kuliah, dapat ringkasan, kuis, flashcard, dan tutor AI. Semua jawaban tutor diambil dari materimu sendiri.</p>
           <div className="cta">
-            <Link className="cb" href="/register">Mulai gratis</Link>
-            <Link className="cb w" href="/login">Saya sudah punya akun</Link>
+            <Link className="cb" href="/register">Coba sekarang</Link>
+            <Link className="cb w" href="/login">Masuk</Link>
           </div>
           <div className="trust">
             <div><b>4 format</b><span>PDF, PPT, DOCX, foto</span></div>
-            <div><b>3 mode</b><span>Ringkasan, flashcard, kuis</span></div>
+            <div><b>3 bahan</b><span>Ringkasan, flashcard, kuis</span></div>
             <div><b>1 tutor</b><span>Jawaban dari materimu</span></div>
           </div>
         </div>
@@ -89,8 +89,8 @@ export default function Landing() {
       <section className="band reveal">
         <div className="band-inner">
           <h2>Siap belajar tanpa pusing?</h2>
-          <p>Buat akun gratis dalam semenit.</p>
-          <Link className="cb w" href="/register" style={{ marginTop: 18, display: "inline-flex" }}>Buat akun gratis</Link>
+          <p>Buat akun gratis dalam semenit, lalu unggah materi pertamamu.</p>
+          <Link className="cb w" href="/register" style={{ marginTop: 18, display: "inline-flex" }}>Coba sekarang</Link>
         </div>
       </section>
 

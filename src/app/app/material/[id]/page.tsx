@@ -5,7 +5,13 @@ import { MaterialWorkspace } from '@/components/MaterialWorkspace'
 
 export const dynamic = 'force-dynamic'
 
-export default async function MaterialPage({ params }: { params: { id: string } }) {
+type Tab = 'ringkasan' | 'kuis' | 'flashcard' | 'tutor'
+const TABS: Tab[] = ['ringkasan', 'kuis', 'flashcard', 'tutor']
+function asTab(v: unknown): Tab | undefined {
+  return typeof v === 'string' && (TABS as string[]).includes(v) ? (v as Tab) : undefined
+}
+
+export default async function MaterialPage({ params, searchParams }: { params: { id: string }; searchParams?: { tab?: string } }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -45,6 +51,7 @@ export default async function MaterialPage({ params }: { params: { id: string } 
         initialFlashcards={flashcards?.cards as any || null}
         initialMessages={(messages || []) as any}
         initialAttempts={(attempts || []) as any}
+        initialTab={asTab(searchParams?.tab)}
       />
     </div>
   )

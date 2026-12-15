@@ -70,16 +70,17 @@ function localCheckShortAnswer(answer: string, sampleAnswer: string, keywords?: 
   return hits / tokens.length >= 0.5
 }
 
-export function MaterialWorkspace({ material, initialSummary, initialQuiz, initialFlashcards, initialMessages, initialAttempts }: {
+export function MaterialWorkspace({ material, initialSummary, initialQuiz, initialFlashcards, initialMessages, initialAttempts, initialTab }: {
   material: Material
   initialSummary: Summary
   initialQuiz: Quiz
   initialFlashcards: Flashcard[] | null
   initialMessages: Msg[]
   initialAttempts: Attempt[]
+  initialTab?: TabKey
 }) {
   const router = useRouter()
-  const [tab, setTab] = useState<TabKey>('ringkasan')
+  const [tab, setTab] = useState<TabKey>(initialTab || 'ringkasan')
   const [summary, setSummary] = useState<Summary>(initialSummary)
   const [quiz, setQuiz] = useState<Quiz>(initialQuiz)
   const [cards, setCards] = useState<Flashcard[] | null>(initialFlashcards)
