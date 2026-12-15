@@ -1,100 +1,347 @@
-﻿import Link from "next/link";
-import { Mark } from "@/components/Mark";
-import { ScrollReveal } from "@/components/ScrollReveal";
+﻿import Link from 'next/link'
+import {
+  FileUp,
+  BookOpen,
+  Layers,
+  CircleCheck,
+  MessageSquare,
+  ChartNoAxesColumn,
+  ChevronDown,
+  ArrowRight,
+  Sparkles,
+} from 'lucide-react'
+import { Logo } from '@/components/Mark'
+import { ThemeToggle } from '@/components/ThemeToggle'
+import { ScrollReveal } from '@/components/ScrollReveal'
+import { Badge, Card, CardBody, Icon } from '@/components/ui'
 
-function Ico({ name }: { name: string }) {
-  const p = { className: "i", viewBox: "0 0 24 24", "aria-hidden": true as const };
-  const icons: Record<string, React.ReactNode> = {
-    up: <><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></>,
-    book: <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20"/></>,
-    fl: <><path d="M13 2 4 14h7l-1 8 10-12h-7z"/></>,
-    quiz: <><path d="M9 11l2 2 4-5"/><circle cx="12" cy="12" r="9"/></>,
-    chat: <><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></>,
-    chart: <><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20v-12"/></>,
-  };
-  return <svg {...p}>{icons[name] || <circle cx="12" cy="12" r="9" />}</svg>;
-}
+const FEATURES = [
+  {
+    icon: FileUp,
+    title: 'Unggah berbagai format',
+    desc: 'PDF, slide PPT, dokumen DOCX, foto catatan/papan tulis (OCR), atau tempel teks langsung hingga 10MB.',
+  },
+  {
+    icon: BookOpen,
+    title: 'Ringkasan terstruktur',
+    desc: 'Materi panjang dirangkum menjadi poin inti dan subtopik yang cepat dipindai sebelum ujian.',
+  },
+  {
+    icon: Layers,
+    title: 'Flashcard dua sisi',
+    desc: 'Istilah dan konsep penting diubah menjadi kartu tanya-jawab yang bisa dibalik dan diulang.',
+  },
+  {
+    icon: CircleCheck,
+    title: 'Kuis 4 tipe soal',
+    desc: 'Latihan pilihan ganda, benar/salah, isian singkat, dan esai lengkap dengan penjelasan jawaban.',
+  },
+  {
+    icon: MessageSquare,
+    title: 'Tanya tutor berbasis materi',
+    desc: 'Ajukan pertanyaan langsung di halaman materi. Jawaban tutor merujuk pada isi materimu.',
+  },
+  {
+    icon: ChartNoAxesColumn,
+    title: 'Pantau progres belajar',
+    desc: 'Riwayat skor kuis dan daftar topik yang masih lemah tercatat rapi agar tahu bagian mana yang diulang.',
+  },
+]
 
-export default function Landing() {
+const STEPS = [
+  {
+    num: '01',
+    title: 'Unggah materi kuliah',
+    desc: 'Pilih file PDF, PPT, DOCX, foto catatan, atau tempel teks catatanmu.',
+  },
+  {
+    num: '02',
+    title: 'Pelajari ringkasan & kartu',
+    desc: 'Baca poin kunci yang terstruktur dan latih ingatan dengan flashcard.',
+  },
+  {
+    num: '03',
+    title: 'Uji pemahaman & pantau',
+    desc: 'Kerjakan kuis campuran, tanya tutor materi, dan lihat topik yang perlu diulang.',
+  },
+]
+
+const FAQS = [
+  {
+    q: 'Format materi apa saja yang bisa diunggah?',
+    a: 'Kamu bisa mengunggah PDF, PPT/PPTX, DOCX, gambar/foto catatan (diproses dengan OCR), atau menempelkan teks secara langsung. Batas ukuran file adalah 10MB.',
+  },
+  {
+    q: 'Apakah jawaban tutor diambil dari sumber luar?',
+    a: 'Tidak. Tutor di dalam halaman materi menjawab berdasarkan isi materi yang kamu unggah sehingga tetap fokus dan sesuai konteks kuliahmu.',
+  },
+  {
+    q: 'Tipe soal apa saja yang tersedia di kuis?',
+    a: 'Kuis mendukung pilihan ganda, benar/salah, isian singkat, esai, maupun mode campuran — lengkap dengan pembahasan untuk tiap soal.',
+  },
+  {
+    q: 'Apakah skor dan progres belajarku tersimpan?',
+    a: 'Ya. Setiap percobaan kuis tersimpan di halaman Progres, termasuk rata-rata skor dan topik yang masih perlu diulang.',
+  },
+]
+
+export default function LandingPage() {
   return (
-    <main className="lp-page">
+    <div className="min-h-screen bg-bg text-ink">
       <ScrollReveal />
-      <header className="nav">
-        <div className="nav-inner">
-          <Link className="logo" href="/" aria-label="TanyaMateri beranda">
-            <Mark size={44} id="nav" />
-            <span>TanyaMateri</span>
+
+      <header className="sticky top-0 z-30 border-b border-border bg-bg/90 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 md:px-8">
+          <Link href="/" className="inline-flex no-underline" aria-label="TanyaMateri beranda">
+            <Logo size={36} />
           </Link>
-          <nav className="r" aria-label="Navigasi utama">
-            <Link className="cb w" href="/login" style={{ marginTop: 0 }}>Masuk</Link>
-            <Link className="cb" href="/register" style={{ marginTop: 0 }}>Daftar gratis</Link>
+
+          <nav className="flex items-center gap-2 sm:gap-3" aria-label="Navigasi utama">
+            <ThemeToggle />
+            <Link
+              href="/login"
+              className="inline-flex h-10 items-center justify-center rounded-md border border-border bg-surface px-3.5 text-sm font-medium text-ink no-underline transition-colors hover:bg-surface-alt"
+            >
+              Masuk
+            </Link>
+            <Link
+              href="/register"
+              className="inline-flex h-10 items-center justify-center rounded-md bg-accent px-4 text-sm font-medium text-white no-underline shadow-sm transition-colors hover:bg-accent-hover"
+            >
+              Daftar gratis
+            </Link>
           </nav>
         </div>
       </header>
 
-      <section className="hero">
-        <div className="hero-copy reveal">
-          <span className="pill">Belajar jadi lebih santai</span>
-          <h1>Ubah materi kuliah jadi <em>bahan belajar</em> yang bikin paham</h1>
-          <p className="lead">Unggah materi kuliah, dapat ringkasan, kuis, flashcard, dan tutor AI. Semua jawaban tutor diambil dari materimu sendiri.</p>
-          <div className="cta">
-            <Link className="cb" href="/register">Coba sekarang</Link>
-            <Link className="cb w" href="/login">Masuk</Link>
+      <main>
+        {/* Hero */}
+        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-10 md:px-8 md:pb-20 md:pt-16 lg:grid-cols-[1.15fr_0.85fr]">
+          <div className="reveal">
+            <Badge tone="accent" className="mb-4">
+              <Sparkles size={13} strokeWidth={1.8} aria-hidden="true" />
+              Meja belajar editorial
+            </Badge>
+            <h1 className="font-display text-4xl font-bold leading-[1.12] tracking-tight text-ink sm:text-5xl">
+              Ubah materi kuliah jadi <span className="text-accent">bahan belajar</span> yang mudah dipahami
+            </h1>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
+              Unggah catatan, PDF, atau slide. Dapatkan ringkasan terstruktur, flashcard, kuis 4 tipe soal, dan tutor AI yang menjawab langsung dari materimu.
+            </p>
+
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <Link
+                href="/register"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-accent px-6 text-base font-medium text-white no-underline shadow-sm transition-colors hover:bg-accent-hover"
+              >
+                Coba sekarang
+                <ArrowRight size={18} strokeWidth={1.8} aria-hidden="true" />
+              </Link>
+              <Link
+                href="/login"
+                className="inline-flex h-12 items-center justify-center rounded-md border border-border bg-surface px-6 text-base font-medium text-ink no-underline transition-colors hover:bg-surface-alt"
+              >
+                Masuk ke akun
+              </Link>
+            </div>
+
+            <div className="mt-9 grid max-w-lg grid-cols-3 gap-4 border-t border-border pt-6">
+              <div>
+                <p className="font-display text-2xl font-bold text-ink">4 format</p>
+                <p className="mt-0.5 text-xs text-muted">PDF, PPT, DOCX, foto</p>
+              </div>
+              <div>
+                <p className="font-display text-2xl font-bold text-ink">4 alat</p>
+                <p className="mt-0.5 text-xs text-muted">Ringkasan, kuis, kartu, tutor</p>
+              </div>
+              <div>
+                <p className="font-display text-2xl font-bold text-ink">100%</p>
+                <p className="mt-0.5 text-xs text-muted">Jawaban dari materimu</p>
+              </div>
+            </div>
           </div>
-          <div className="trust">
-            <div><b>4 format</b><span>PDF, PPT, DOCX, foto</span></div>
-            <div><b>3 bahan</b><span>Ringkasan, flashcard, kuis</span></div>
-            <div><b>1 tutor</b><span>Jawaban dari materimu</span></div>
+
+          {/* Typographic study desk card mockup (no decorative illustrations) */}
+          <div className="reveal">
+            <Card className="overflow-hidden shadow-md">
+              <div className="flex items-center justify-between border-b border-border bg-surface-alt/70 px-5 py-3">
+                <div className="flex items-center gap-2">
+                  <Badge tone="accent">PDF</Badge>
+                  <span className="truncate text-sm font-semibold text-ink">
+                    Basis Data Relasional.pdf
+                  </span>
+                </div>
+                <span className="text-xs text-muted">Ringkasan</span>
+              </div>
+              <CardBody className="space-y-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+                    Poin Inti Materi
+                  </p>
+                  <div className="mt-2.5 space-y-2.5">
+                    <div className="rounded-md border border-border bg-bg px-3.5 py-2.5">
+                      <p className="text-sm font-medium text-ink">1. Normalisasi (1NF – 3NF)</p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        Memecah tabel berulang untuk mencegah anomali ubah dan hapus data.
+                      </p>
+                    </div>
+                    <div className="rounded-md border border-border bg-bg px-3.5 py-2.5">
+                      <p className="text-sm font-medium text-ink">2. Primary &amp; Foreign Key</p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        Menjaga integritas relasi antar entitas mahasiswa dan mata kuliah.
+                      </p>
+                    </div>
+                    <div className="rounded-md border border-border bg-bg px-3.5 py-2.5">
+                      <p className="text-sm font-medium text-ink">3. Join &amp; Agregasi SQL</p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        Menggabungkan kolom terkait tanpa menduplikasi penyimpanan.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                  <div className="flex flex-wrap gap-1.5">
+                    <Badge tone="neutral">Pilihan ganda</Badge>
+                    <Badge tone="neutral">Isian</Badge>
+                    <Badge tone="success">Tutor siap</Badge>
+                  </div>
+                  <span className="text-xs font-medium text-accent">Siap diuji</span>
+                </div>
+              </CardBody>
+            </Card>
           </div>
-        </div>
+        </section>
 
-        <div className="vis reveal" aria-hidden="true">
-          <div className="vis-stage">
-            <div className="bk" style={{ ["--c" as any]: "#D9534F", ["--d" as any]: "#A8362F", left: "2%", top: 96, transform: "rotate(-10deg) scale(1.4)" }}><span className="f">PDF</span><b>Basis Data</b></div>
-            <div className="bk" style={{ ["--c" as any]: "#7966B3", ["--d" as any]: "#5B4B92", left: "34%", top: 28, transform: "rotate(4deg) scale(1.72)" }}><span className="f">PPT</span><b>Statistika</b></div>
-            <div className="bk b3" style={{ ["--c" as any]: "#3F7CB8", ["--d" as any]: "#2D5E8E", right: "2%", left: "auto", top: 118, transform: "rotate(12deg) scale(1.38)" }}><span className="f">DOCX</span><b>Sistem Operasi</b></div>
-            <div className="fl" style={{ left: "0%", bottom: 18, background: "var(--pul)" }}><small>Istilah</small>Kunci utama</div>
-            <div className="fl" style={{ right: "2%", top: 6, color: "#1F6F64", background: "var(--tel)", animationDelay: "-2s" }}>✓ Jawabanmu tepat</div>
-            <div className="fl" style={{ right: "0%", bottom: 24, animationDelay: "-3s" }}><small>Tutor</small>Jawaban hanya dari materimu</div>
+        {/* Features */}
+        <section className="border-t border-border bg-surface/50 py-14 md:py-20">
+          <div className="mx-auto max-w-6xl px-4 md:px-8">
+            <div className="reveal max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+                Alat Belajar Lengkap
+              </p>
+              <h2 className="mt-2 font-display text-3xl font-bold text-ink">
+                Semua yang kamu perlu untuk benar-benar paham
+              </h2>
+              <p className="mt-2 text-sm text-muted sm:text-base">
+                Satu meja kerja rapi untuk membaca ringkasan, berlatih soal, membalik kartu, dan bertanya pada tutor.
+              </p>
+            </div>
+
+            <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {FEATURES.map((f) => (
+                <Card key={f.title} className="reveal transition-transform duration-[var(--dur-fast)] hover:-translate-y-0.5">
+                  <CardBody>
+                    <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-md bg-accent-soft text-accent">
+                      <Icon icon={f.icon} size={20} />
+                    </div>
+                    <h3 className="font-display text-lg font-semibold text-ink">{f.title}</h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted">{f.desc}</p>
+                  </CardBody>
+                </Card>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="lsec reveal">
-        <div className="lsec-head">
-          <h2>Semua yang kamu perlu untuk paham</h2>
-          <p className="sub">Satu tempat untuk membaca, berlatih, dan bertanya.</p>
-        </div>
-        <div className="feat">
-          <div className="fe reveal"><span className="ic" style={{ background: "var(--pu)" }}><Ico name="up" /></span><h3>Unggah apa saja</h3><p>PDF, slide, dokumen, foto papan tulis, atau tempel catatan langsung.</p></div>
-          <div className="fe reveal"><span className="ic" style={{ background: "var(--co)" }}><Ico name="book" /></span><h3>Ringkasan rapi</h3><p>Materi panjang dipadatkan jadi topik yang mudah dibaca.</p></div>
-          <div className="fe reveal"><span className="ic" style={{ background: "var(--te)" }}><Ico name="fl" /></span><h3>Flashcard otomatis</h3><p>Istilah penting jadi kartu yang bisa kamu balik dan ulang.</p></div>
-          <div className="fe reveal"><span className="ic" style={{ background: "var(--ye)" }}><Ico name="quiz" /></span><h3>Kuis dengan penjelasan</h3><p>Salah jawab? Kamu dapat penjelasan sederhana dengan perumpamaan.</p></div>
-          <div className="fe reveal"><span className="ic" style={{ background: "var(--sl)" }}><Ico name="chat" /></span><h3>Tanya tutor</h3><p>Jawaban hanya diambil dari materimu, lengkap dengan konteks sumbernya.</p></div>
-          <div className="fe reveal"><span className="ic" style={{ background: "#8A6D5E" }}><Ico name="chart" /></span><h3>Pantau progres</h3><p>Lihat topik yang sudah dikuasai dan yang perlu diulang.</p></div>
-        </div>
-      </section>
+        {/* 3 Steps */}
+        <section className="border-t border-border py-14 md:py-20">
+          <div className="mx-auto max-w-6xl px-4 md:px-8">
+            <div className="reveal max-w-xl">
+              <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+                Cara Kerja
+              </p>
+              <h2 className="mt-2 font-display text-3xl font-bold text-ink">
+                Cukup tiga langkah sederhana
+              </h2>
+            </div>
 
-      <section className="lsec reveal">
-        <div className="lsec-head">
-          <h2>Cukup tiga langkah</h2>
-        </div>
-        <div className="stps">
-          <div className="reveal"><span>1</span><h3>Unggah materi</h3><p className="sub">Pilih file atau tempel catatanmu.</p></div>
-          <div className="reveal"><span>2</span><h3>Pelajari</h3><p className="sub">Baca ringkasan dan balik flashcard.</p></div>
-          <div className="reveal"><span>3</span><h3>Uji dirimu</h3><p className="sub">Kerjakan kuis dan lihat progresmu.</p></div>
-        </div>
-      </section>
+            <div className="mt-9 grid gap-4 md:grid-cols-3">
+              {STEPS.map((s) => (
+                <Card key={s.num} className="reveal bg-surface">
+                  <CardBody>
+                    <span className="font-display text-2xl font-bold text-accent">{s.num}</span>
+                    <h3 className="mt-2 font-display text-lg font-semibold text-ink">{s.title}</h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted">{s.desc}</p>
+                  </CardBody>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
 
-      <section className="band reveal">
-        <div className="band-inner">
-          <h2>Siap belajar tanpa pusing?</h2>
-          <p>Buat akun gratis dalam semenit, lalu unggah materi pertamamu.</p>
-          <Link className="cb w" href="/register" style={{ marginTop: 18, display: "inline-flex" }}>Coba sekarang</Link>
-        </div>
-      </section>
+        {/* FAQ */}
+        <section className="border-t border-border bg-surface/50 py-14 md:py-20">
+          <div className="mx-auto max-w-3xl px-4 md:px-8">
+            <div className="reveal text-center">
+              <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+                Pertanyaan Umum
+              </p>
+              <h2 className="mt-2 font-display text-3xl font-bold text-ink">
+                Hal yang sering ditanyakan
+              </h2>
+            </div>
 
-      <footer className="lf">© 2026 TanyaMateri. Dibuat untuk mahasiswa.</footer>
-    </main>
-  );
+            <div className="mt-8 space-y-3">
+              {FAQS.map((item) => (
+                <details
+                  key={item.q}
+                  className="reveal group rounded-lg border border-border bg-surface px-5 py-4"
+                >
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-ink sm:text-base [&::-webkit-details-marker]:hidden">
+                    <span>{item.q}</span>
+                    <ChevronDown
+                      size={18}
+                      strokeWidth={1.8}
+                      aria-hidden="true"
+                      className="shrink-0 text-muted transition-transform duration-[var(--dur-fast)] group-open:rotate-180"
+                    />
+                  </summary>
+                  <p className="mt-3 border-t border-border pt-3 text-sm leading-relaxed text-muted">
+                    {item.a}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* CTA Band */}
+        <section className="border-t border-border py-14 md:py-20">
+          <div className="mx-auto max-w-4xl px-4 md:px-8">
+            <div className="reveal rounded-xl border border-border bg-accent-soft px-6 py-10 text-center sm:px-10">
+              <h2 className="font-display text-3xl font-bold text-ink">
+                Siap belajar lebih fokus dari materimu sendiri?
+              </h2>
+              <p className="mx-auto mt-2.5 max-w-lg text-sm text-ink/80 sm:text-base">
+                Buat akun gratis, unggah catatan kuliah pertamamu, dan mulai berlatih dalam hitungan menit.
+              </p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <Link
+                  href="/register"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-accent px-6 text-sm font-medium text-white no-underline shadow-sm transition-colors hover:bg-accent-hover"
+                >
+                  Daftar gratis
+                  <ArrowRight size={16} strokeWidth={1.8} aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/login"
+                  className="inline-flex h-11 items-center justify-center rounded-md border border-border bg-surface px-6 text-sm font-medium text-ink no-underline transition-colors hover:bg-surface-alt"
+                >
+                  Masuk
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-border bg-surface py-8">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-xs text-muted sm:flex-row md:px-8">
+          <Logo size={26} />
+          <p>© 2026 TanyaMateri. Alat bantu belajar berbasis materimu.</p>
+        </div>
+      </footer>
+    </div>
+  )
 }
