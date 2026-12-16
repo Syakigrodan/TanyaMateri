@@ -154,11 +154,11 @@ export function AppShell({ name, email, children }: Props) {
       </aside>
 
       {/* Mobile header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface/95 px-4 py-3 backdrop-blur md:hidden">
-        <Link href="/app" className="inline-flex no-underline" aria-label="Beranda TanyaMateri">
-          <Logo size={30} />
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-border bg-surface/95 px-3.5 py-2.5 backdrop-blur sm:px-4 sm:py-3 md:hidden">
+        <Link href="/app" className="inline-flex shrink-0 no-underline" aria-label="Beranda TanyaMateri">
+          <Logo size={28} />
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
@@ -180,8 +180,10 @@ export function AppShell({ name, email, children }: Props) {
         </div>
       </header>
 
-      <main className="min-w-0 px-4 pb-24 pt-5 md:px-8 md:pb-10 md:pt-8">
-        {children}
+      <main className="min-w-0 px-4 pb-24 pt-5 sm:px-5 md:px-8 md:pb-10 md:pt-8">
+        <div key={pathname} className="tm-page-enter">
+          {children}
+        </div>
       </main>
 
       {/* Mobile bottom nav */}

@@ -81,126 +81,128 @@ function LoginForm() {
   }
 
   return (
-    <main className="min-h-screen bg-bg px-4 py-8 text-ink md:px-8">
-      <div className="mx-auto flex max-w-5xl items-center justify-between">
+    <div className="flex min-h-[100dvh] flex-col overflow-x-clip bg-bg text-ink">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-10">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-sm font-medium text-muted no-underline hover:text-ink"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted no-underline hover:text-ink"
         >
           <ArrowLeft size={16} strokeWidth={1.8} aria-hidden="true" />
-          Kembali ke beranda
+          <span>Kembali ke beranda</span>
         </Link>
         <ThemeToggle />
-      </div>
+      </header>
 
-      <div className="mx-auto mt-10 grid max-w-5xl items-center gap-10 lg:mt-16 lg:grid-cols-[1fr_440px]">
-        <div className="hidden space-y-4 lg:block">
-          <Logo size={42} />
-          <h2 className="font-display text-3xl font-bold leading-snug text-ink">
-            Lanjutkan belajar dari materi yang sudah kamu simpan.
-          </h2>
-          <p className="max-w-md text-sm leading-relaxed text-muted">
-            Semua ringkasan, flashcard, riwayat skor kuis, dan catatan tanya tutor tersimpan aman per akun.
-          </p>
+      <main className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-4 pb-10 pt-2 sm:px-6 lg:px-10">
+        <div className="tm-hero-enter grid w-full items-center gap-8 lg:grid-cols-[1fr_440px] lg:gap-12">
+          <div className="hidden space-y-4 lg:block">
+            <Logo size={42} />
+            <h2 className="font-display text-3xl font-bold leading-snug text-ink">
+              Lanjutkan belajar dari materi yang sudah kamu simpan.
+            </h2>
+            <p className="max-w-md text-sm leading-relaxed text-muted">
+              Semua ringkasan, flashcard, riwayat skor kuis, dan catatan tanya tutor tersimpan aman per akun.
+            </p>
+          </div>
+
+          <Card className="mx-auto w-full max-w-[440px] shadow-md">
+            <CardBody className="p-5 sm:p-8">
+              <div className="mb-5 flex justify-center lg:hidden">
+                <Logo size={34} />
+              </div>
+
+              <h1 className="font-display text-2xl font-bold text-ink">Masuk</h1>
+              <p className="mt-1 text-sm text-muted">
+                Akses pustaka materi dan progres belajarmu.
+              </p>
+
+              {sp.get('msg') === 'check-email' && (
+                <div
+                  role="status"
+                  className="mt-4 rounded-md border border-[var(--success)]/30 bg-surface-alt px-3.5 py-2.5 text-sm text-[var(--success)]"
+                >
+                  Akun dibuat. Cek email kamu untuk konfirmasi, lalu masuk.
+                </div>
+              )}
+              {sp.get('msg') === 'auth-error' && (
+                <div
+                  role="alert"
+                  className="mt-4 rounded-md border border-[var(--danger)]/30 bg-surface-alt px-3.5 py-2.5 text-sm text-[var(--danger)]"
+                >
+                  Gagal memproses masuk. Coba lagi.
+                </div>
+              )}
+              {err && (
+                <div
+                  role="alert"
+                  className="mt-4 rounded-md border border-[var(--danger)]/30 bg-surface-alt px-3.5 py-2.5 text-sm text-[var(--danger)]"
+                >
+                  {err}
+                </div>
+              )}
+
+              <div className="mt-5 sm:mt-6">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="w-full"
+                  onClick={signInGoogle}
+                  loading={gLoading}
+                  disabled={loading}
+                >
+                  <GoogleIcon />
+                  {gLoading ? 'Mengalihkan ke Google...' : 'Lanjutkan dengan Google'}
+                </Button>
+              </div>
+
+              <div className="my-5 flex items-center gap-3 text-xs text-muted">
+                <span className="h-px flex-1 bg-border" />
+                <span>atau masuk dengan email</span>
+                <span className="h-px flex-1 bg-border" />
+              </div>
+
+              <form onSubmit={onSubmit} className="space-y-4">
+                <Field label="Email">
+                  <Input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="nama@email.com"
+                    autoComplete="email"
+                    required
+                  />
+                </Field>
+                <Field label="Kata sandi">
+                  <Input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Kata sandi"
+                    autoComplete="current-password"
+                    required
+                  />
+                </Field>
+                <Button
+                  type="submit"
+                  className="w-full"
+                  loading={loading}
+                  disabled={gLoading}
+                >
+                  {loading ? 'Memproses...' : 'Masuk'}
+                </Button>
+              </form>
+
+              <p className="mt-6 text-center text-sm text-muted">
+                Belum punya akun?{' '}
+                <Link href="/register" className="font-semibold text-accent hover:text-accent-hover">
+                  Daftar
+                </Link>
+              </p>
+            </CardBody>
+          </Card>
         </div>
-
-        <Card className="mx-auto w-full max-w-[440px] shadow-md">
-          <CardBody className="p-6 sm:p-8">
-            <div className="mb-6 flex justify-center lg:hidden">
-              <Logo size={38} />
-            </div>
-
-            <h1 className="font-display text-2xl font-bold text-ink">Masuk</h1>
-            <p className="mt-1 text-sm text-muted">
-              Akses pustaka materi dan progres belajarmu.
-            </p>
-
-            {sp.get('msg') === 'check-email' && (
-              <div
-                role="status"
-                className="mt-4 rounded-md border border-[var(--success)]/30 bg-surface-alt px-3.5 py-2.5 text-sm text-[var(--success)]"
-              >
-                Akun dibuat. Cek email kamu untuk konfirmasi, lalu masuk.
-              </div>
-            )}
-            {sp.get('msg') === 'auth-error' && (
-              <div
-                role="alert"
-                className="mt-4 rounded-md border border-[var(--danger)]/30 bg-surface-alt px-3.5 py-2.5 text-sm text-[var(--danger)]"
-              >
-                Gagal memproses masuk. Coba lagi.
-              </div>
-            )}
-            {err && (
-              <div
-                role="alert"
-                className="mt-4 rounded-md border border-[var(--danger)]/30 bg-surface-alt px-3.5 py-2.5 text-sm text-[var(--danger)]"
-              >
-                {err}
-              </div>
-            )}
-
-            <div className="mt-6">
-              <Button
-                type="button"
-                variant="secondary"
-                className="w-full"
-                onClick={signInGoogle}
-                loading={gLoading}
-                disabled={loading}
-              >
-                <GoogleIcon />
-                {gLoading ? 'Mengalihkan ke Google...' : 'Lanjutkan dengan Google'}
-              </Button>
-            </div>
-
-            <div className="my-5 flex items-center gap-3 text-xs text-muted">
-              <span className="h-px flex-1 bg-border" />
-              <span>atau masuk dengan email</span>
-              <span className="h-px flex-1 bg-border" />
-            </div>
-
-            <form onSubmit={onSubmit} className="space-y-4">
-              <Field label="Email">
-                <Input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nama@email.com"
-                  autoComplete="email"
-                  required
-                />
-              </Field>
-              <Field label="Kata sandi">
-                <Input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Kata sandi"
-                  autoComplete="current-password"
-                  required
-                />
-              </Field>
-              <Button
-                type="submit"
-                className="w-full"
-                loading={loading}
-                disabled={gLoading}
-              >
-                {loading ? 'Memproses...' : 'Masuk'}
-              </Button>
-            </form>
-
-            <p className="mt-6 text-center text-sm text-muted">
-              Belum punya akun?{' '}
-              <Link href="/register" className="font-semibold text-accent hover:text-accent-hover">
-                Daftar
-              </Link>
-            </p>
-          </CardBody>
-        </Card>
-      </div>
-    </main>
+      </main>
+    </div>
   )
 }
 

@@ -204,7 +204,7 @@ export default async function AppHome({
       )}
 
       {/* 3 KPIs */}
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="tm-stagger grid gap-4 sm:grid-cols-3">
         <Card>
           <CardBody className="flex items-center justify-between gap-3">
             <div>
@@ -366,12 +366,12 @@ export default async function AppHome({
             }
           />
         ) : (
-          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="tm-stagger grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((m) => {
               const FileIcon = fileIconFor(m.file_type)
               return (
                 <Link key={m.id} href={`/app/material/${m.id}`} className="group block no-underline">
-                  <Card className="h-full transition-all duration-[var(--dur-fast)] group-hover:-translate-y-0.5 group-hover:border-accent/50">
+                  <Card className="h-full transition-all duration-[var(--dur-fast)] group-hover:-translate-y-0.5 group-hover:border-accent/50 group-hover:shadow-md">
                     <CardBody className="flex h-full flex-col justify-between gap-4">
                       <div className="flex items-start gap-3">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-surface-alt text-accent">

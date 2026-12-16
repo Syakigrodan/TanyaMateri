@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import {
   Copy,
   Trash2,
-  Sparkles,
+  PenLine,
   CheckCircle2,
   AlertCircle,
   Send,
@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   AlertTriangle,
+  FileText,
 } from 'lucide-react'
 import {
   Badge,
@@ -210,9 +211,12 @@ export function MaterialWorkspace({
     setNotice('')
     setLoading('summary')
     try {
-      const data = await postJson(`/api/materials/${material.id}/summary`)
+      const data = await postJson(`/api/materials/${material.id}/summary`, {
+        depth: summaryDepth,
+        format: summaryFormat,
+      })
       setSummary(data.summary)
-      const msg = `Ringkasan dibuat (${data.provider || 'AI'}).`
+      const msg = 'Ringkasan berhasil dibuat.'
       setNotice(msg)
       toast.show(msg, 'success')
     } catch (e: any) {
@@ -237,7 +241,7 @@ export function MaterialWorkspace({
       setResult(null)
       setSimpleExp({})
       setGradedMap({})
-      const msg = `Kuis dibuat (${data.provider || 'AI'}).`
+      const msg = 'Kuis berhasil dibuat.'
       setNotice(msg)
       toast.show(msg, 'success')
     } catch (e: any) {
@@ -253,11 +257,14 @@ export function MaterialWorkspace({
     setNotice('')
     setLoading('flashcards')
     try {
-      const data = await postJson(`/api/materials/${material.id}/flashcards`)
+      const data = await postJson(`/api/materials/${material.id}/flashcards`, {
+        style: cardStyle,
+        count: cardCount,
+      })
       setCards(data.cards)
       setCardIdx(0)
       setFlipped(false)
-      const msg = `Flashcard dibuat (${data.provider || 'AI'}).`
+      const msg = 'Flashcard berhasil dibuat.'
       setNotice(msg)
       toast.show(msg, 'success')
     } catch (e: any) {
@@ -399,51 +406,68 @@ export function MaterialWorkspace({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
-        <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="accent">{(material.fileType || 'MATERI').toUpperCase()}</Badge>
-            {materialDate && <Badge tone="neutral">Ditambahkan {materialDate}</Badge>}
-            {material.fileName && (
-              <Badge tone="neutral" className="max-w-[220px] truncate">
-                {material.fileName}
-              </Badge>
-            )}
-            <Badge tone={canUseText ? 'success' : 'warn'}>
-              {canUseText
-                ? `Teks siap · ${textLength.toLocaleString('id-ID')} karakter`
-                : 'Teks belum cukup'}
-            </Badge>
+      <div className="border-b border-border pb-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+              Ruang belajar materi
+            </p>
+            <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+              {material.title}
+            </h1>
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted">
+              <span className="inline-flex items-center gap-1.5 font-medium text-ink/85">
+                <FileText size={14} strokeWidth={1.8} className="text-accent" aria-hidden="true" />
+                {material.fileName || 'Catatan teks'}
+              </span>
+              <span className="hidden text-border sm:inline" aria-hidden="true">•</span>
+              <span>{(material.fileType || 'MATERI').toUpperCase()}</span>
+              {materialDate && (
+                <>
+                  <span className="hidden text-border sm:inline" aria-hidden="true">•</span>
+                  <span>Ditambahkan {materialDate}</span>
+                </>
+              )}
+            </div>
           </div>
 
-          <h1 className="truncate font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            {material.title}
-          </h1>
-          <p className="text-sm text-muted">
-            {canUseText
-              ? 'Pilih alat belajar di bawah. Semua jawaban AI dibatasi pada materi ini.'
-              : 'Materi ini belum punya cukup teks untuk diproses AI. Ringkasan, kuis, dan flashcard belum bisa dibuat.'}
-          </p>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {summary && (
+              <Button type="button" variant="secondary" size="sm" onClick={copySummary}>
+                <Copy size={14} strokeWidth={1.8} aria-hidden="true" />
+                Salin ringkasan
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              onClick={deleteMaterial}
+              loading={deleting}
+              disabled={loading !== null}
+            >
+              <Trash2 size={14} strokeWidth={1.8} aria-hidden="true" />
+              {deleting ? 'Menghapus...' : 'Hapus materi'}
+            </Button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {summary && (
-            <Button type="button" variant="secondary" size="sm" onClick={copySummary}>
-              <Copy size={14} strokeWidth={1.8} aria-hidden="true" />
-              Salin ringkasan
-            </Button>
-          )}
-          <Button
-            type="button"
-            variant="danger"
-            size="sm"
-            onClick={deleteMaterial}
-            loading={deleting}
-            disabled={loading !== null}
+        <div className="mt-4 flex flex-wrap items-center gap-2.5 rounded-lg border border-border bg-surface-alt/35 px-3.5 py-2.5">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+              canUseText
+                ? 'bg-[var(--success)]/10 text-[var(--success)]'
+                : 'bg-[var(--warn)]/10 text-[var(--warn)]'
+            }`}
           >
-            <Trash2 size={14} strokeWidth={1.8} aria-hidden="true" />
-            {deleting ? 'Menghapus...' : 'Hapus'}
-          </Button>
+            <span className={`h-1.5 w-1.5 rounded-full ${canUseText ? 'bg-[var(--success)]' : 'bg-[var(--warn)]'}`} aria-hidden="true" />
+            {canUseText ? 'Siap dipelajari' : 'Teks belum cukup'}
+          </span>
+          <p className="text-xs text-muted">
+            {canUseText
+              ? `${textLength.toLocaleString('id-ID')} karakter teks berhasil dibaca. Pilih alat belajar di bawah.`
+              : 'Minimal 30 karakter teks dibutuhkan agar ringkasan, kuis, dan flashcard bisa dibuat.'}
+          </p>
         </div>
       </div>
 
@@ -495,16 +519,19 @@ export function MaterialWorkspace({
 
       {/* RINGKASAN */}
       {tab === 'ringkasan' && (
-        <Card>
+        <Card className="tm-tab-panel">
           <CardBody className="space-y-5 p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="font-display text-xl font-bold text-ink">Ringkasan</h2>
-                <p className="text-sm text-muted">
-                  Atur tingkat detail ringkasan sesuai kebutuhanmu.
+            <div className="flex flex-col gap-4 border-b border-border/70 pb-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-xl font-bold text-ink">Ringkasan Materi</h2>
+                  {summary && <Badge tone="neutral">Tersedia</Badge>}
+                </div>
+                <p className="max-w-2xl text-sm text-muted">
+                  Ringkas isi materi menjadi poin-poin penting yang mudah dipelajari ulang.
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                 {summary && (
                   <Button type="button" variant="secondary" size="sm" onClick={copySummary}>
                     <Copy size={14} strokeWidth={1.8} aria-hidden="true" />
@@ -518,11 +545,11 @@ export function MaterialWorkspace({
                   loading={loading === 'summary'}
                   disabled={loading !== null || !canUseText}
                 >
-                  <Sparkles size={14} strokeWidth={1.8} aria-hidden="true" />
+                  <PenLine size={14} strokeWidth={1.8} aria-hidden="true" />
                   {loading === 'summary'
-                    ? 'Membuat...'
+                    ? 'Menyusun ringkasan...'
                     : summary
-                      ? 'Buat ulang ringkasan'
+                      ? 'Buat ulang'
                       : 'Buat ringkasan'}
                 </Button>
               </div>
@@ -556,8 +583,9 @@ export function MaterialWorkspace({
             </div>
 
             {loading === 'summary' && (
-              <div className="rounded-md border border-border bg-surface-alt/60 p-4">
-                <Progress value={68} label="AI sedang merangkum materi..." />
+              <div className="rounded-lg border border-border bg-surface-alt/50 p-4">
+                <Progress indeterminate label="Sedang menyusun ringkasan materi..." />
+                <p className="mt-2 text-xs text-muted">Biasanya butuh beberapa detik, tergantung panjang materi.</p>
               </div>
             )}
 
@@ -618,13 +646,16 @@ export function MaterialWorkspace({
 
       {/* KUIS */}
       {tab === 'kuis' && (
-        <Card>
+        <Card className="tm-tab-panel">
           <CardBody className="space-y-5 p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="font-display text-xl font-bold text-ink">Kuis</h2>
-                <p className="text-sm text-muted">
-                  Atur kuis sebelum mulai: jumlah soal, tipe soal, dan mode jawaban.
+            <div className="flex flex-col gap-4 border-b border-border/70 pb-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-xl font-bold text-ink">Kuis Pemahaman</h2>
+                  {quiz && <Badge tone="neutral">{quiz.questions.length} soal</Badge>}
+                </div>
+                <p className="max-w-2xl text-sm text-muted">
+                  Uji pemahamanmu dengan soal dari materi ini. Atur jumlah, tipe, dan mode jawabannya.
                 </p>
               </div>
               <Button
@@ -634,8 +665,8 @@ export function MaterialWorkspace({
                 loading={loading === 'quiz'}
                 disabled={loading !== null || !canUseText}
               >
-                <Sparkles size={14} strokeWidth={1.8} aria-hidden="true" />
-                {loading === 'quiz' ? 'Membuat...' : quiz ? 'Buat kuis baru' : 'Buat kuis'}
+                <PenLine size={14} strokeWidth={1.8} aria-hidden="true" />
+                {loading === 'quiz' ? 'Menyusun kuis...' : quiz ? 'Buat kuis baru' : 'Buat kuis'}
               </Button>
             </div>
 
@@ -690,8 +721,9 @@ export function MaterialWorkspace({
             </p>
 
             {loading === 'quiz' && (
-              <div className="rounded-md border border-border bg-surface-alt/60 p-4">
-                <Progress value={65} label="AI sedang membuat soal..." />
+              <div className="rounded-lg border border-border bg-surface-alt/50 p-4">
+                <Progress indeterminate label="Sedang menyusun soal kuis..." />
+                <p className="mt-2 text-xs text-muted">Soal dibuat berdasarkan materi ini. Mohon tunggu sebentar.</p>
               </div>
             )}
 
@@ -1243,13 +1275,16 @@ export function MaterialWorkspace({
 
       {/* FLASHCARD */}
       {tab === 'flashcard' && (
-        <Card>
+        <Card className="tm-tab-panel">
           <CardBody className="space-y-5 p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="font-display text-xl font-bold text-ink">Flashcard</h2>
-                <p className="text-sm text-muted">
-                  Kartu belajar dari materi. Default: istilah → definisi.
+            <div className="flex flex-col gap-4 border-b border-border/70 pb-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-xl font-bold text-ink">Flashcard</h2>
+                  {cards?.length ? <Badge tone="neutral">{cards.length} kartu</Badge> : null}
+                </div>
+                <p className="max-w-2xl text-sm text-muted">
+                  Ulangi istilah dan konsep penting dengan kartu bolak-balik yang cepat dipelajari.
                 </p>
               </div>
               <Button
@@ -1259,11 +1294,11 @@ export function MaterialWorkspace({
                 loading={loading === 'flashcards'}
                 disabled={loading !== null || !canUseText}
               >
-                <Sparkles size={14} strokeWidth={1.8} aria-hidden="true" />
+                <PenLine size={14} strokeWidth={1.8} aria-hidden="true" />
                 {loading === 'flashcards'
-                  ? 'Membuat...'
-                  : cards
-                    ? 'Buat ulang flashcard'
+                  ? 'Menyusun flashcard...'
+                  : cards?.length
+                    ? 'Buat ulang'
                     : 'Buat flashcard'}
               </Button>
             </div>
@@ -1297,8 +1332,9 @@ export function MaterialWorkspace({
             </div>
 
             {loading === 'flashcards' && (
-              <div className="rounded-md border border-border bg-surface-alt/60 p-4">
-                <Progress value={70} label="AI sedang membuat flashcard..." />
+              <div className="rounded-lg border border-border bg-surface-alt/50 p-4">
+                <Progress indeterminate label="Sedang menyusun flashcard..." />
+                <p className="mt-2 text-xs text-muted">Kartu belajar sedang dibuat dari materi ini.</p>
               </div>
             )}
 
@@ -1398,7 +1434,7 @@ export function MaterialWorkspace({
 
       {/* TANYA TUTOR */}
       {tab === 'tutor' && (
-        <Card>
+        <Card className="tm-tab-panel">
           <CardBody className="space-y-4 p-6">
             <div>
               <h2 className="font-display text-xl font-bold text-ink">Tanya Tutor</h2>

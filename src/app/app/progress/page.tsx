@@ -134,7 +134,7 @@ export default async function ProgressPage() {
       )}
 
       {/* KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="tm-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardBody>
             <p className="text-xs font-medium text-muted">Total materi</p>
@@ -286,7 +286,7 @@ export default async function ProgressPage() {
             }
           />
         ) : (
-          <div className="space-y-2.5">
+          <div className="tm-stagger space-y-2.5">
             {materials.map((m) => {
               const p = byMaterial.get(m.id)
               const best = p?.best ?? null
@@ -301,7 +301,7 @@ export default async function ProgressPage() {
                   href={`/app/material/${m.id}`}
                   className="group block no-underline"
                 >
-                  <Card className="transition-colors group-hover:border-accent/50">
+                  <Card className="transition-all duration-[var(--dur-fast)] group-hover:-translate-y-0.5 group-hover:border-accent/50 group-hover:shadow-md">
                     <CardBody className="flex flex-wrap items-center justify-between gap-4 py-3.5">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">

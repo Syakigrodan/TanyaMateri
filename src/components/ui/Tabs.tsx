@@ -36,7 +36,7 @@ export function Tabs({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`inline-flex flex-wrap gap-1 rounded-md border border-border bg-surface-alt p-1 ${className}`}
+      className={`inline-flex flex-wrap gap-1 rounded-lg border border-border bg-surface p-1 ${className}`}
     >
       {items.map((item, index) => {
         const selected = item.id === value
@@ -49,10 +49,10 @@ export function Tabs({
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(item.id)}
             onKeyDown={(event) => handleKeyDown(event, index)}
-            className={`rounded-sm px-3 py-1.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+            className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
               selected
-                ? 'bg-surface text-ink shadow-sm'
-                : 'text-muted hover:bg-surface hover:text-ink'
+                ? 'bg-accent-soft text-accent shadow-sm'
+                : 'text-muted hover:bg-surface-alt hover:text-ink'
             }`}
           >
             {item.label}

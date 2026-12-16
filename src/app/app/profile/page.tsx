@@ -79,7 +79,7 @@ export default async function ProfilePage() {
       </Card>
 
       {/* Theme & Stats */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="tm-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardBody>
             <p className="text-xs font-medium text-muted">Materi tersimpan</p>
@@ -121,10 +121,10 @@ export default async function ProfilePage() {
         <h2 id="akses-cepat-heading" className="font-display text-2xl font-bold text-ink">
           Akses cepat
         </h2>
-        <div className="grid gap-3.5 sm:grid-cols-2">
+        <div className="tm-stagger grid gap-3.5 sm:grid-cols-2">
           {QUICK_LINKS.map((item) => (
             <Link key={item.href} href={item.href} className="group block no-underline">
-              <Card className="h-full transition-colors group-hover:border-accent/50">
+              <Card className="h-full transition-all duration-[var(--dur-fast)] group-hover:-translate-y-0.5 group-hover:border-accent/50 group-hover:shadow-md">
                 <CardBody className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-surface-alt text-accent">

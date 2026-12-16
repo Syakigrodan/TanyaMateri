@@ -1,9 +1,12 @@
+import { useId } from 'react'
+
 type Props = { size?: number; className?: string; id?: string }
 
-export function Mark({ size = 38, className, id = 'tm' }: Props) {
+export function Mark({ size = 38, className, id }: Props) {
   // Logo C1: ink #111111, cream #F3EEE3, burnt orange #D9541E; 3 cream lines.
+  const reactId = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const h = Math.round(size * (44 / 38))
-  const clipId = `${id}-bub`
+  const clipId = `${id || `tm-${reactId}`}-bub`
   return (
     <svg
       width={size}
@@ -45,26 +48,22 @@ export function Mark({ size = 38, className, id = 'tm' }: Props) {
 export function Logo({ size = 40, href }: { size?: number; href?: string }) {
   const inner = (
     <span
-      className="logo-lockup"
+      className="inline-flex shrink-0 items-center whitespace-nowrap font-display font-bold leading-none text-ink"
       style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 10,
-        fontWeight: 700,
-        fontSize: Math.max(18, Math.round(size * 0.52)),
-        color: 'var(--ink)',
-        lineHeight: 1,
+        gap: Math.max(8, Math.round(size * 0.25)),
+        fontSize: Math.max(17, Math.round(size * 0.52)),
       }}
     >
-      <Mark size={size} id={`logo-${size}`} />
+      <Mark size={size} />
       <span>TanyaMateri</span>
     </span>
   )
-  if (href)
+  if (href) {
     return (
-      <a href={href} style={{ textDecoration: 'none', color: 'inherit' }}>
+      <a href={href} className="inline-flex text-inherit no-underline">
         {inner}
       </a>
     )
+  }
   return inner
 }

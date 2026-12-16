@@ -155,11 +155,11 @@ h3,
   transform: rotateY(180deg);
 }
 
-/* Task 8: Global motion primitives */
+/* Task 8 + Landing Polish: Global motion primitives */
 @keyframes tm-fade-up {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -197,9 +197,163 @@ h3,
   }
 }
 
-.reveal {
-  animation: tm-fade-up var(--dur-base) var(--ease-out) both;
+@keyframes tm-progress-indeterminate {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
 }
+
+@keyframes tm-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes tm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes tm-splash-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tm-splash-bar {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes tm-float-y {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes tm-book-sway-left {
+  0%,
+  100% {
+    transform: rotate(-9deg) translateY(0px);
+  }
+  50% {
+    transform: rotate(-7deg) translateY(-7px);
+  }
+}
+
+@keyframes tm-book-sway-center {
+  0%,
+  100% {
+    transform: rotate(3deg) translateY(0px);
+  }
+  50% {
+    transform: rotate(1deg) translateY(-10px);
+  }
+}
+
+@keyframes tm-book-sway-right {
+  0%,
+  100% {
+    transform: rotate(10deg) translateY(0px);
+  }
+  50% {
+    transform: rotate(12deg) translateY(-6px);
+  }
+}
+
+.tm-splash-mark {
+  animation: tm-splash-pop 460ms var(--ease-out) both;
+}
+
+.tm-splash-copy {
+  animation: tm-fade-up 460ms var(--ease-out) 80ms both;
+}
+
+.tm-splash-bar {
+  animation: tm-splash-bar 950ms ease-in-out infinite;
+}
+
+.tm-hero-enter {
+  animation: tm-fade-up 420ms var(--ease-out) both;
+}
+
+.tm-page-enter {
+  animation: tm-fade-up 240ms var(--ease-out) both;
+}
+
+.tm-tab-panel {
+  animation: tm-fade-up 200ms var(--ease-out) both;
+}
+
+.tm-stagger > * {
+  animation: tm-fade-up 280ms var(--ease-out) both;
+}
+.tm-stagger > *:nth-child(2) { animation-delay: 45ms; }
+.tm-stagger > *:nth-child(3) { animation-delay: 90ms; }
+.tm-stagger > *:nth-child(4) { animation-delay: 135ms; }
+.tm-stagger > *:nth-child(5) { animation-delay: 180ms; }
+.tm-stagger > *:nth-child(6) { animation-delay: 225ms; }
+.tm-stagger > *:nth-child(7) { animation-delay: 270ms; }
+.tm-stagger > *:nth-child(8) { animation-delay: 315ms; }
+.tm-stagger > *:nth-child(9) { animation-delay: 360ms; }
+
+.tm-float-a {
+  animation: tm-float-y 4.8s ease-in-out infinite;
+}
+.tm-float-b {
+  animation: tm-float-y 5.4s ease-in-out -1.8s infinite;
+}
+.tm-float-c {
+  animation: tm-float-y 5.1s ease-in-out -3.1s infinite;
+}
+
+.tm-book-1 {
+  animation: tm-book-sway-left 6.2s ease-in-out infinite;
+}
+.tm-book-2 {
+  animation: tm-book-sway-center 5.6s ease-in-out -1.2s infinite;
+}
+.tm-book-3 {
+  animation: tm-book-sway-right 6.4s ease-in-out -2.4s infinite;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 520ms var(--ease-out), transform 520ms var(--ease-out);
+  will-change: opacity, transform;
+}
+
+.reveal.is-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reveal-stagger > .reveal:nth-child(2) { transition-delay: 60ms; }
+.reveal-stagger > .reveal:nth-child(3) { transition-delay: 120ms; }
+.reveal-stagger > .reveal:nth-child(4) { transition-delay: 180ms; }
+.reveal-stagger > .reveal:nth-child(5) { transition-delay: 240ms; }
+.reveal-stagger > .reveal:nth-child(6) { transition-delay: 300ms; }
 
 .tm-shimmer {
   background-color: var(--surface-alt);
@@ -213,6 +367,23 @@ h3,
   animation: tm-shimmer 1.6s linear infinite;
 }
 
+.tm-progress-indeterminate {
+  width: 38%;
+  animation: tm-progress-indeterminate 1.1s ease-in-out infinite;
+}
+
+.tm-marquee-track {
+  animation: tm-marquee 22s linear infinite;
+}
+
+.tm-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+.tm-spin {
+  animation: tm-spin 900ms linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -223,8 +394,31 @@ h3,
     scroll-behavior: auto !important;
   }
   .tm-q-enter,
-  .reveal {
+  .tm-hero-enter,
+  .tm-page-enter,
+  .tm-tab-panel,
+  .tm-stagger > *,
+  .tm-splash-mark,
+  .tm-splash-copy,
+  .tm-splash-bar,
+  .tm-float-a,
+  .tm-float-b,
+  .tm-float-c,
+  .tm-book-1,
+  .tm-book-2,
+  .tm-book-3,
+  .tm-progress-indeterminate,
+  .tm-marquee-track,
+  .tm-spin {
     animation: none;
+  }
+  .tm-marquee-track {
+    transform: none;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
   .tm-shimmer {
     animation: none;

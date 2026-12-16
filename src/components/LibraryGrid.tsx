@@ -153,13 +153,13 @@ export function LibraryGrid({
           }
         />
       ) : (
-        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="tm-stagger grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map((m) => {
             const FileIcon = fileIconFor(m.file_type)
             const ext = (m.file_type || 'FILE').toUpperCase()
             return (
               <Link key={m.id} href={`/app/material/${m.id}`} className="group block no-underline">
-                <Card className="h-full transition-all duration-[var(--dur-fast)] group-hover:-translate-y-0.5 group-hover:border-accent/50">
+                <Card className="h-full transition-all duration-[var(--dur-fast)] group-hover:-translate-y-0.5 group-hover:border-accent/50 group-hover:shadow-md">
                   <CardBody className="flex h-full flex-col justify-between gap-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-start gap-3">

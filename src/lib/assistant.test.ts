@@ -8,7 +8,19 @@ test('cara unggah materi', () => {
   assert.equal(r.cta?.href, '/app/upload')
 })
 
-test('topik di luar pengetahuan assistant', () => {
-  const r = answerAssistant('jelaskan teori relativitas meine')
-  assert.match(r.answer, /materi/i)
+test('sapaan dibalas ramah tanpa memaksa buka pustaka', () => {
+  const r = answerAssistant('hai')
+  assert.match(r.answer, /halo/i)
+  assert.equal(r.cta, undefined)
+})
+
+test('pertanyaan pelajaran diarahkan ke tutor materi', () => {
+  const r = answerAssistant('jelaskan teori relativitas')
+  assert.match(r.answer, /tutor/i)
+  assert.equal(r.cta?.href, '/app/library')
+})
+
+test('hitungan sederhana bisa dijawab', () => {
+  const r = answerAssistant('berapa 10 * 5')
+  assert.match(r.answer, /50/)
 })

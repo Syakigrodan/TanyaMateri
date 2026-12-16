@@ -140,14 +140,14 @@ export function FloatingAssistant() {
           <div ref={endRef} />
         </div>
 
-        <div className="border-t border-border px-4 py-3">
+        <div className="border-t border-border bg-surface px-4 py-3">
           <div className="mb-3 flex flex-wrap gap-1.5">
             {QUICK_PROMPTS.map((p) => (
               <button
                 key={p}
                 type="button"
                 onClick={() => send(p)}
-                className="rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-muted transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent"
+                className="rounded-full border border-border bg-surface-alt/70 px-2.5 py-1 text-[11px] font-medium text-muted transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent"
               >
                 {p}
               </button>
@@ -169,7 +169,7 @@ export function FloatingAssistant() {
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="Tanya cara pakai aplikasi..."
-              className="h-10 min-w-0 flex-1 rounded-md border border-border bg-bg px-3 text-sm text-ink placeholder:text-muted/80 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+              className="h-10 min-w-0 flex-1 rounded-md border border-border bg-surface px-3 text-sm text-ink placeholder:text-muted/80 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
             />
             <button
               type="submit"

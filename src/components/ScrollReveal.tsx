@@ -12,20 +12,38 @@ export function ScrollReveal() {
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reduced) {
-      els.forEach(el => el.classList.add('is-in'))
+      els.forEach((el) => el.classList.add('is-in'))
       return
     }
 
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-in')
-          io.unobserve(entry.target)
+    const revealInView = () => {
+      const vh = window.innerHeight || 800
+      for (const el of els) {
+        const rect = el.getBoundingClientRect()
+        if (rect.top < vh * 0.96) {
+          el.classList.add('is-in')
         }
-      })
-    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' })
+      }
+    }
 
-    els.forEach(el => io.observe(el))
+    revealInView()
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-in')
+            io.unobserve(entry.target)
+          }
+        })
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -24px 0px' },
+    )
+
+    els.forEach((el) => {
+      if (!el.classList.contains('is-in')) io.observe(el)
+    })
+
     return () => io.disconnect()
   }, [pathname])
 

@@ -16,8 +16,8 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-white shadow-sm hover:bg-accent-hover',
   secondary: 'border border-border bg-surface text-ink hover:bg-surface-alt',
-  ghost: 'bg-transparent text-ink hover:bg-surface-alt',
-  danger: 'border border-[var(--danger)] bg-[var(--danger)] text-white hover:opacity-90',
+  ghost: 'bg-transparent text-muted hover:bg-surface-alt hover:text-ink',
+  danger: 'bg-[var(--danger)] text-white shadow-sm hover:opacity-90',
 }
 
 const sizes: Record<ButtonSize, string> = {
