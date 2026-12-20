@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { MaterialWorkspace } from '@/components/MaterialWorkspace'
+import { resolveQuestionImageUrls } from '@/lib/materialImages'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +18,7 @@ export default async function MaterialPage({
   searchParams,
 }: {
   params: { id: string }
-  searchParams?: { tab?: string }
+  searchParams?: { tab?: string; setup?: string }
 }) {
   const supabase = await createClient()
   const {
@@ -91,11 +92,12 @@ export default async function MaterialPage({
           createdAt: material.created_at,
         }}
         initialSummary={summary?.content || null}
-        initialQuiz={quiz ? { id: quiz.id, questions: quiz.questions as any } : null}
+        initialQuiz={quiz ? { id: quiz.id, questions: await resolveQuestionImageUrls(supabase, (quiz.questions as any[]) || []) } : null}
         initialFlashcards={(flashcards?.cards as any) || null}
         initialMessages={(messages || []) as any}
         initialAttempts={(attempts || []) as any}
         initialTab={asTab(searchParams?.tab)}
+        initialSetup={searchParams?.setup === '1'}
       />
     </div>
   )

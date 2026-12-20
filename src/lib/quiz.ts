@@ -11,6 +11,10 @@ export type QuizQuestion = {
   explanation: string
   topic: string
   points: number
+  image_url?: string
+  image_caption?: string
+  image_storage_path?: string
+  image_svg?: string
 }
 
 export function normalizeText(s: string): string {
@@ -99,6 +103,26 @@ export function normalizeQuestion(raw: any, preferredType?: QuizType | 'campuran
     points,
   }
 
+  const image_url = typeof raw?.image_url === 'string' && raw.image_url ? raw.image_url : undefined
+  const image_caption = typeof raw?.image_caption === 'string' && raw.image_caption ? raw.image_caption : undefined
+  const image_storage_path = typeof raw?.image_storage_path === 'string' && raw.image_storage_path ? raw.image_storage_path : undefined
+  let image_svg = typeof raw?.image_svg === 'string' && raw.image_svg.trim() ? raw.image_svg.trim() : undefined
+  // basic safety: only accept svg markup, strip script/foreignObject/event handlers
+  if (image_svg) {
+    const lower = image_svg.toLowerCase()
+    if (!lower.includes('<svg') || lower.includes('<script') || lower.includes('foreignobject') || /sonw+s*=/.test(lower) || /javascript:/.test(lower)) {
+      image_svg = undefined
+    } else if (image_svg.length > 20000) {
+      image_svg = undefined
+    }
+  }
+  const img = {
+    ...(image_url ? { image_url } : {}),
+    ...(image_caption ? { image_caption } : {}),
+    ...(image_storage_path ? { image_storage_path } : {}),
+    ...(image_svg ? { image_svg } : {}),
+  }
+
   if (type === 'mc') {
     const options =
       Array.isArray(raw?.options) && raw.options.filter((o: unknown) => typeof o === 'string').length >= 2
@@ -106,7 +130,7 @@ export function normalizeQuestion(raw: any, preferredType?: QuizType | 'campuran
         : ['A', 'B', 'C', 'D']
     const rawIndex = typeof raw?.answer_index === 'number' && Number.isFinite(raw.answer_index) ? raw.answer_index : 0
     const answer_index = Math.min(Math.max(0, Math.trunc(rawIndex)), options.length - 1)
-    return { ...base, options, answer_index }
+    return { ...base, ...img, options, answer_index }
   }
 
   if (type === 'true_false') {
@@ -116,18 +140,18 @@ export function normalizeQuestion(raw: any, preferredType?: QuizType | 'campuran
       if (idx === 0 || idx === '0') answer = true
       else if (idx === 1 || idx === '1') answer = false
     }
-    return { ...base, answer: answer ?? false }
+    return { ...base, ...img, answer: answer ?? false }
   }
 
   if (type === 'short_answer') {
     const sample_answer = typeof raw?.sample_answer === 'string' ? raw.sample_answer : ''
     const keywords = normalizeKeywords(raw?.keywords, sample_answer)
-    return { ...base, sample_answer, keywords }
+    return { ...base, ...img, sample_answer, keywords }
   }
 
   // essay
   const sample_answer = typeof raw?.sample_answer === 'string' ? raw.sample_answer : ''
-  return { ...base, sample_answer }
+  return { ...base, ...img, sample_answer }
 }
 
 function meaningfulTokens(s: string): string[] {

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 38 44">
+  <defs>
+    <clipPath id="bub">
+      <path d="M4 4 H34 V30 Q34 34 30 34 H13 L7 40 V34 H8 Q4 34 4 30 Z" />
+    </clipPath>
+  </defs>
+  <path d="M4 4 H34 V30 Q34 34 30 34 H13 L7 40 V34 H8 Q4 34 4 30 Z" fill="#111111" />
+  <g clip-path="url(#bub)">
+    <rect x="4" y="4" width="30" height="30" fill="#111111" />
+    <path d="M4 34 L34 4 L34 34 Z" fill="#D9541E" />
+    <path d="M4 34 L34 4 L34 12 L12 34 Z" fill="#111111" />
+    <g stroke="#F3EEE3" stroke-width="2.4" stroke-linecap="round">
+      <line x1="11" y1="13" x2="27" y2="13" />
+      <line x1="11" y1="19" x2="23" y2="19" />
+      <line x1="11" y1="25" x2="18" y2="25" />
+    </g>
+  </g>
+  <path d="M4 4 H34 V30 Q34 34 30 34 H13 L7 40 V34 H8 Q4 34 4 30 Z" fill="none" stroke="#D9541E" stroke-width="1.2" />
+</svg>

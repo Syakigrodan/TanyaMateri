@@ -1,10 +1,13 @@
 export type ChatMessage = { role: 'user' | 'assistant' | 'system'; content: string }
 
+export type GenerateImageInput = { mime: string; data: string }
+
 type GenerateOptions = {
   system?: string
   messages: ChatMessage[]
   json?: boolean
   temperature?: number
+  images?: GenerateImageInput[]
 }
 
 const GEMINI_MODELS = [
@@ -22,7 +25,17 @@ async function callGeminiModel(model: string, opts: GenerateOptions): Promise<st
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`
   const contents = opts.messages
     .filter(m => m.role !== 'system')
-    .map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }))
+    .map((m, idx, arr) => {
+      const parts: any[] = [{ text: m.content }]
+      // attach images to the last user message only
+      const isLastUser = m.role === 'user' && idx === arr.length - 1
+      if (isLastUser && opts.images?.length) {
+        for (const img of opts.images) {
+          parts.push({ inlineData: { mimeType: img.mime, data: img.data } })
+        }
+      }
+      return { role: m.role === 'assistant' ? 'model' : 'user', parts }
+    })
   const body: any = {
     contents,
     generationConfig: { temperature: opts.temperature ?? 0.5, ...(opts.json ? { responseMimeType: 'application/json' } : {}) },
@@ -108,6 +121,11 @@ async function callGroq(opts: GenerateOptions): Promise<string> {
 }
 
 export async function generate(opts: GenerateOptions): Promise<{ text: string; provider: 'gemini' | 'groq' }> {
+  // When images are provided, prefer Gemini (multimodal). Do not fall back to Groq text-only.
+  if (opts.images?.length) {
+    const text = await callGemini(opts)
+    return { text, provider: 'gemini' }
+  }
   try {
     const text = await callGemini(opts)
     return { text, provider: 'gemini' }

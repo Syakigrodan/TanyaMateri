@@ -74,3 +74,17 @@ ${text}`,
     return NextResponse.json({ error: friendlyAiError(e) }, { status: 500 })
   }
 }
+
+
+export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+  try {
+    const ctx = await getOwnedMaterial(params.id)
+    if ('error' in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status })
+    const { supabase, user, material } = ctx
+    const { error } = await supabase.from('chat_messages').delete().eq('material_id', material.id).eq('user_id', user.id)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ ok: true })
+  } catch (e: any) {
+    return NextResponse.json({ error: e?.message || 'Gagal menghapus riwayat chat.' }, { status: 500 })
+  }
+}

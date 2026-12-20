@@ -384,6 +384,24 @@ h3,
   animation: tm-spin 900ms linear infinite;
 }
 
+/* Dialog (hapus/konfirmasi) */
+@keyframes tm-dialog-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes tm-dialog-panel-in {
+  from { opacity: 0; transform: translateY(-10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.tm-dialog-overlay {
+  animation: tm-dialog-overlay-in 180ms ease-out;
+}
+.tm-dialog-panel {
+  transform-origin: top right;
+  animation: tm-dialog-panel-in 220ms var(--ease-out);
+}
+
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -409,7 +427,9 @@ h3,
   .tm-book-3,
   .tm-progress-indeterminate,
   .tm-marquee-track,
-  .tm-spin {
+  .tm-spin,
+  .tm-dialog-overlay,
+  .tm-dialog-panel {
     animation: none;
   }
   .tm-marquee-track {

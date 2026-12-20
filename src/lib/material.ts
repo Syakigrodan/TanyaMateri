@@ -6,7 +6,7 @@ export async function getOwnedMaterial(materialId: string) {
   if (!user) return { error: 'Unauthorized' as const, status: 401 as const }
   const { data: material, error } = await supabase
     .from('materials')
-    .select('id,title,extracted_text,user_id')
+    .select('id,title,extracted_text,user_id,file_type,file_name,storage_path')
     .eq('id', materialId)
     .single()
   if (error || !material) return { error: 'Materi tidak ditemukan.' as const, status: 404 as const }

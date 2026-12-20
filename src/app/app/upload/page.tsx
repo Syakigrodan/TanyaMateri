@@ -24,41 +24,66 @@ export default function UploadPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [title, setTitle] = useState('')
   const [text, setText] = useState('')
-  const [file, setFile] = useState<File | null>(null)
+  const [files, setFiles] = useState<File[]>([])
   const [dragOver, setDragOver] = useState(false)
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState('')
   const [status, setStatus] = useState('')
 
-  const isImage = !!file && /\.(png|jpe?g|webp)$/i.test(file.name)
+  const isImage = (f: File) => /\.(png|jpe?g|webp)$/i.test(f.name)
+  const hasImage = files.some(isImage)
+  const isPackage = files.length > 1
+  const totalSize = files.reduce((s, f) => s + f.size, 0)
+
+  function addFiles(incoming: FileList | File[]) {
+    const list = Array.from(incoming)
+    if (!list.length) return
+    setFiles((prev) => {
+      const next = [...prev]
+      for (const f of list) {
+        const exists = next.some((x) => x.name === f.name && x.size === f.size && x.lastModified === f.lastModified)
+        if (!exists) next.push(f)
+      }
+      return next
+    })
+  }
+
+  function removeFile(index: number) {
+    setFiles((prev) => prev.filter((_, i) => i !== index))
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (loading) return
     setErr('')
-    if (!file && !text.trim()) {
-      setErr('Pilih file atau tempel teks materi dulu.')
+    if (files.length === 0 && !text.trim()) {
+      setErr('Pilih minimal satu file atau tempel teks materi dulu.')
       return
     }
     setLoading(true)
     setStatus(
-      isImage
-        ? 'Membaca gambar (OCR)...'
-        : file
-          ? 'Mengekstrak teks dari file...'
-          : 'Menyimpan catatan...',
+      files.length === 0
+        ? 'Menyimpan catatan...'
+        : files.length === 1
+          ? hasImage
+            ? 'Membaca gambar (OCR)...'
+            : 'Mengekstrak teks dari file...'
+          : `Memproses 1/${files.length} file...`,
     )
     try {
       const fd = new FormData()
       if (title.trim()) fd.set('title', title.trim())
-      if (file) fd.set('file', file)
+      for (const f of files) fd.append('file', f)
       if (text.trim()) fd.set('text', text.trim())
       const res = await fetch('/api/materials', { method: 'POST', body: fd })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error((data as any)?.error || 'Gagal mengunggah materi.')
       setStatus('Berhasil! Membuka materi...')
-      toast.show('Materi berhasil disimpan.', 'success')
-      router.push(`/app/material/${(data as any).id}`)
+      toast.show(
+        files.length > 1 ? `${files.length} file berhasil digabung jadi satu set belajar.` : 'Materi berhasil disimpan.',
+        'success',
+      )
+      router.push(`/app/material/${(data as any).id}?setup=1`)
       router.refresh()
     } catch (e: any) {
       const msg = e?.message || 'Gagal mengunggah materi.'
@@ -74,8 +99,7 @@ export default function UploadPage() {
     e.preventDefault()
     setDragOver(false)
     if (loading) return
-    const dropped = e.dataTransfer.files?.[0]
-    if (dropped) setFile(dropped)
+    if (e.dataTransfer.files?.length) addFiles(e.dataTransfer.files)
   }
 
   return (
@@ -92,7 +116,7 @@ export default function UploadPage() {
           Unggah materi
         </h1>
         <p className="mt-1 text-sm text-muted">
-          Tiga langkah singkat. Nama materi bebas, tidak perlu pilih mata kuliah.
+          Bisa pilih beberapa file sekaligus (mis. pertemuan 1–10) lalu digabung jadi satu paket belajar.
         </p>
       </div>
 
@@ -119,13 +143,17 @@ export default function UploadPage() {
 
           <form onSubmit={onSubmit} aria-busy={loading} className="space-y-6">
             <Field
-              label="1. Nama materi (opsional)"
-              hint='Kosongkan untuk memakai nama file, atau "Materi tanpa judul" jika hanya menempel teks.'
+              label="1. Nama set belajar (opsional)"
+              hint={
+                isPackage
+                  ? 'Ini jadi nama draf/set belajarmu. Kosongkan untuk nama otomatis (mis. "Paket materi (10 file)").'
+                  : 'Ini jadi nama draf/set belajarmu. Kosongkan untuk memakai nama file.'
+              }
             >
               <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Contoh: Basis Data - Normalisasi"
+                placeholder={isPackage ? 'Contoh: Set Belajar Basis Data (Pertemuan 1-10)' : 'Contoh: Basis Data - Pertemuan 3'}
                 disabled={loading}
               />
             </Field>
@@ -152,14 +180,18 @@ export default function UploadPage() {
                   Tarik &amp; letakkan file di sini, atau pilih dari perangkat
                 </p>
                 <p className="mt-1 text-xs text-muted">
-                  PDF, PPT/PPTX, DOCX, TXT/MD/CSV, atau foto PNG/JPG/WEBP (maks. 10 MB)
+                  Bisa pilih lebih dari satu file (Pertemuan 1–10). PDF, PPT/PPTX, DOCX, TXT/MD/CSV, atau foto PNG/JPG/WEBP (maks. 10 MB per file)
                 </p>
 
                 <input
                   ref={fileInputRef}
                   type="file"
                   accept={ACCEPTED}
-                  onChange={(e) => setFile(e.target.files?.[0] || null)}
+                  multiple
+                  onChange={(e) => {
+                    if (e.target.files?.length) addFiles(e.target.files)
+                    e.target.value = ''
+                  }}
                   disabled={loading}
                   className="sr-only"
                   id="tm-upload-file"
@@ -172,46 +204,75 @@ export default function UploadPage() {
                     disabled={loading}
                     onClick={() => fileInputRef.current?.click()}
                   >
-                    Pilih file
+                    {files.length > 0 ? 'Tambah file lain' : 'Pilih file'}
                   </Button>
-                </div>
-
-                {file && (
-                  <div className="mt-4 inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs text-ink shadow-sm">
-                    <FileText size={14} strokeWidth={1.8} className="shrink-0 text-accent" aria-hidden="true" />
-                    <span className="truncate font-medium">{file.name}</span>
-                    <Badge tone="neutral">{kindOf(file.name)}</Badge>
-                    <span className="shrink-0 text-muted">{fmtSize(file.size)}</span>
-                    {isImage && <Badge tone="accent">OCR</Badge>}
-                    <button
+                  {files.length > 0 && (
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="sm"
                       disabled={loading}
                       onClick={() => {
-                        setFile(null)
+                        setFiles([])
                         if (fileInputRef.current) fileInputRef.current.value = ''
                       }}
-                      aria-label="Hapus file terpilih"
-                      className="inline-flex h-5 w-5 items-center justify-center rounded-full text-muted hover:bg-surface-alt hover:text-ink"
                     >
-                      <X size={13} strokeWidth={1.8} aria-hidden="true" />
-                    </button>
+                      Hapus semua
+                    </Button>
+                  )}
+                </div>
+
+                {files.length > 0 && (
+                  <div className="mt-4 space-y-2 text-left">
+                    {isPackage && (
+                      <p className="text-xs font-medium text-accent">
+                        {files.length} file akan digabung jadi 1 materi paket belajar.
+                      </p>
+                    )}
+                    <ul className="space-y-1.5">
+                      {files.map((f, i) => (
+                        <li
+                          key={`${f.name}-${f.size}-${f.lastModified}`}
+                          className="flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2 text-xs text-ink shadow-sm"
+                        >
+                          <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-alt text-[10px] font-semibold text-muted">
+                            {i + 1}
+                          </span>
+                          <FileText size={14} strokeWidth={1.8} className="shrink-0 text-accent" aria-hidden="true" />
+                          <span className="min-w-0 flex-1 truncate font-medium">{f.name}</span>
+                          <Badge tone="neutral">{kindOf(f.name)}</Badge>
+                          <span className="shrink-0 text-muted">{fmtSize(f.size)}</span>
+                          {isImage(f) && <Badge tone="accent">OCR</Badge>}
+                          <button
+                            type="button"
+                            disabled={loading}
+                            onClick={() => removeFile(i)}
+                            aria-label={`Hapus ${f.name}`}
+                            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-alt hover:text-ink"
+                          >
+                            <X size={13} strokeWidth={1.8} aria-hidden="true" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="text-xs text-muted">Total {files.length} file · {fmtSize(totalSize)}</p>
                   </div>
                 )}
               </div>
               <p className="text-xs text-muted">
-                Maksimal 10 MB per file. Untuk foto, hasil OCR bergantung pada kejelasan tulisan.
+                Maksimal 10 MB per file. Beberapa file akan digabung jadi satu materi agar ringkasan, kuis, dan flashcard mencakup semuanya.
               </p>
             </div>
 
             <Field
               label="Atau tempel teks catatan"
-              hint="Jika file dan teks diisi keduanya, teks akan digabung."
+              hint="Bisa dipakai bersama file. Catatan akan digabung ke materi yang sama (berguna untuk rangkuman pertemuan)."
             >
               <Textarea
                 rows={5}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Tempel catatan kuliah di sini..."
+                placeholder="Tempel catatan kuliah di sini (opsional, bisa digabung dengan file)..."
                 disabled={loading}
               />
             </Field>
@@ -226,11 +287,13 @@ export default function UploadPage() {
 
             {loading && (
               <div role="status" aria-live="polite" className="space-y-2 rounded-md border border-border bg-surface-alt/60 p-3.5">
-                <Progress value={isImage ? 60 : 75} label={status || 'Memproses materi...'} />
+                <Progress indeterminate label={status || 'Memproses materi...'} />
                 <p className="text-xs text-muted">
-                  {isImage
-                    ? 'Membaca teks dari gambar membutuhkan beberapa detik...'
-                    : 'Mengekstrak teks dan menyiapkan materi...'}
+                  {isPackage
+                    ? `Menggabungkan ${files.length} file jadi satu paket belajar. File gambar (OCR) bisa lebih lama.`
+                    : hasImage
+                      ? 'Membaca teks dari gambar membutuhkan beberapa detik...'
+                      : 'Mengekstrak teks dan menyiapkan materi...'}
                 </p>
               </div>
             )}
