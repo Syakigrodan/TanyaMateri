@@ -8,10 +8,10 @@ import { answerAssistant } from '@/lib/assistant'
 type Msg = { role: 'user' | 'assistant'; content: string; cta?: { label: string; href: string } }
 
 const QUICK_PROMPTS = [
-  'Cara unggah materi',
-  'Cara pakai kuis',
-  'Lihat progres belajar',
-  'Ganti tema gelap',
+  'Bisa kuis lebih dari 50 soal?',
+  'Cara reset ringkasan/kuis',
+  'Format file apa yang didukung?',
+  'Cara unggah beberapa file jadi 1 paket',
 ]
 
 export function FloatingAssistant() {
@@ -21,7 +21,7 @@ export function FloatingAssistant() {
     {
       role: 'assistant',
       content:
-        'Halo! Aku asisten bantuan TanyaMateri. Tanyakan cara menggunakan aplikasi ini.',
+        'Halo! Aku asisten TanyaMateri. Aku bisa bantu cara pakai aplikasi ini (upload, ringkasan, kuis, flashcard, tutor, progres, reset). Mau tanya apa?',
     },
   ])
   const panelRef = useRef<HTMLDivElement | null>(null)
@@ -99,7 +99,7 @@ export function FloatingAssistant() {
             <p className="font-display text-[17px] font-semibold leading-tight text-ink">
               Asisten TanyaMateri
             </p>
-            <p className="mt-0.5 text-xs text-muted">Bantuan penggunaan aplikasi</p>
+            <p className="mt-0.5 text-xs text-muted">Bantuan & panduan penggunaan aplikasi</p>
           </div>
           <button
             type="button"
@@ -168,7 +168,7 @@ export function FloatingAssistant() {
               ref={inputRef}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Tanya cara pakai aplikasi..."
+              placeholder="Tanya cara pakai TanyaMateri..."
               className="h-10 min-w-0 flex-1 rounded-md border border-border bg-surface px-3 text-sm text-ink placeholder:text-muted/80 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
             />
             <button
