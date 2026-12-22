@@ -145,8 +145,26 @@ function tryMath(question: string): string | null {
 
 const FALLBACK: AssistantAnswer = {
   answer:
-    'Aku asisten TanyaMateri. Aku bisa bantu cara pakai aplikasi (unggah materi, ringkasan, kuis, flashcard, Tanya Tutor, progres, reset/hapus hasil, akun/tema) dan pertanyaan umum ringan. Coba tanya lebih spesifik, misalnya: "cara buat kuis 50 soal", "cara reset ringkasan", atau "format file apa yang didukung".',
+    'Aku asisten TanyaMateri. Aku bisa bantu seputar penggunaan aplikasi ini: upload materi, ringkasan, kuis, flashcard, Tanya Tutor, progres, reset/hapus hasil, akun/tema, dan tips pakai fitur. Coba tanya lebih spesifik, misalnya: "cara buat kuis 50 soal", "cara reset ringkasan", "bisa ulang kuis kalau nilai belum maksimal?", atau "format file apa yang didukung".',
   cta: { label: 'Buka pustaka', href: '/app/library' },
+}
+
+const APP_KEYWORDS = [
+  'tanyamateri','aplikasi','fitur','materi','upload','unggah','ringkasan','rangkuman','kuis','quiz','soal','flashcard','kartu',
+  'tutor','chat materi','progres','progress','streak','nilai','skor','akun','profil','login','daftar','password','sandi','tema',
+  'dark','gelap','terang','reset','hapus','bersihkan','paket','file','pdf','ppt','pptx','docx','gambar','visual','ocr','pustaka',
+  'library','pengaturan','setting','buat ulang','tambah soal','tambah kartu','riwayat','set belajar','bahasa','navigasi','tab'
+]
+
+function isAppRelated(q: string) {
+  return includesAny(q, APP_KEYWORDS)
+}
+
+function isOutOfScope(q: string) {
+  if (isAppRelated(q)) return false
+  // greetings/smalltalk handled earlier; treat other substantive questions as out-of-scope for this app assistant
+  const generalSignals = /(siapa|kapan|dimana|di mana|berapa umur|presiden|menteri|ibu kota|ibukota|berita|cuaca|harga|saham|crypto|politik|sejarah dunia|resep|obat|diagnosa|coding|kode program|javascript|python|lirik|film|lagu|gosip|pacar|curhat|agama|cerpen|puisi|translate|terjemahkan|buatkan|tolong buat)/i
+  return generalSignals.test(q) || q.split(/\s+/).length >= 3
 }
 
 export function answerAssistant(question: string): AssistantAnswer {
@@ -163,8 +181,17 @@ export function answerAssistant(question: string): AssistantAnswer {
     }
   }
 
+  // Specific: ulangi/retake kuis karena nilai belum maksimal
+  if (includesAny(q, ['kuis', 'quiz', 'soal', 'nilai', 'skor']) && includesAny(q, ['ulang', 'ulangi', 'pengulangan', 'remedial', 'coba lagi', 'kerjakan lagi', 'belum maksimal', 'kurang maksimal', 'nilai kurang', 'perbaiki nilai', 'ulang nilai', 'retake', 're-take', 'mengulang'])) {
+    return {
+      answer:
+        'Bisa. Untuk mengulang kuis/latihan di TanyaMateri:\n- Kerjakan ulang soal yang sama: klik "Reset jawaban" di tab Kuis, jawab lagi, lalu klik "Selesaikan & simpan nilai" supaya nilai baru tersimpan.\n- Buat soal baru dari materi yang sama: klik "Buat kuis baru" (atau buka Pengaturan untuk atur jumlah/tipe/mode/instruksi dulu).\n- Tambah soal: klik "Tambah soal" jika kamu ingin melanjutkan set soal.\nRiwayat percobaan dan skor bisa dilihat di halaman Progres.',
+      cta: { label: 'Lihat progres', href: '/app/progress' },
+    }
+  }
+
   // Specific: jumlah/batas soal kuis
-  if (includesAny(q, ['kuis', 'quiz', 'soal']) && (includesAny(q, ['lebih dari', 'lebih', 'banyak', 'jumlah', 'berapa', 'maks', 'maksimal', 'batas', 'limit', 'minimal', 'sampai', 'bisa minta']) || hasNumberAtLeast(q, 20))) {
+  if (includesAny(q, ['kuis', 'quiz', 'soal']) && (includesAny(q, ['lebih dari', 'lebih banyak', 'jumlah soal', 'berapa soal', 'berapa banyak soal', 'maks', 'maksimal soal', 'batas soal', 'limit soal', 'minimal', 'sampai', 'bisa minta', 'bikin 50', 'buat 50', 'buat 100']) || hasNumberAtLeast(q, 20))) {
     return {
       answer:
         'Bisa. Saat ini tidak ada batas keras jumlah soal kuis di UI (kamu bisa minta lebih dari 50, misalnya 100). Untuk jumlah besar, sistem membuat soal secara bertahap agar stabil. Kalau materi pendek atau AI berhenti lebih awal, akan muncul peringatan dan kamu bisa klik "Tambah soal" untuk melanjutkan. Caranya: buka materi -> tab Kuis -> Pengaturan -> isi Jumlah soal -> Buat kuis.',
@@ -173,7 +200,7 @@ export function answerAssistant(question: string): AssistantAnswer {
   }
 
   // Specific: jumlah flashcard
-  if (includesAny(q, ['flashcard', 'kartu']) && (includesAny(q, ['lebih dari', 'lebih', 'banyak', 'jumlah', 'berapa', 'maks', 'maksimal', 'batas', 'limit', 'sampai']) || hasNumberAtLeast(q, 20))) {
+  if (includesAny(q, ['flashcard', 'kartu']) && (includesAny(q, ['lebih dari', 'lebih banyak', 'jumlah kartu', 'berapa kartu', 'berapa banyak kartu', 'maks', 'maksimal kartu', 'batas kartu', 'limit', 'sampai', 'bikin 50', 'buat 50', 'buat 100']) || hasNumberAtLeast(q, 20))) {
     return {
       answer:
         'Bisa. Jumlah flashcard juga tidak dibatasi keras di UI. Untuk jumlah besar, sistem membuat kartu bertahap; kalau materi pendek atau AI berhenti lebih awal, akan ada peringatan dan kamu bisa klik "Tambah kartu". Caranya: buka materi -> tab Flashcard -> Pengaturan -> isi Jumlah kartu -> Buat flashcard.',
@@ -185,7 +212,7 @@ export function answerAssistant(question: string): AssistantAnswer {
   if (includesAny(q, ['kuis', 'quiz', 'latihan soal', 'soal'])) {
     return {
       answer:
-        'Kuis dibuat dari materi yang kamu unggah. Tipe soal bisa dipilih (pilihan ganda, benar/salah, isian singkat, esai, atau campuran). Caranya: buka materi -> tab Kuis -> Pengaturan (atur jumlah, tipe, mode, instruksi opsional) -> Buat kuis. Jumlah soal tidak dibatasi keras; untuk jumlah besar sistem memproses bertahap.',
+        'Kuis dibuat dari materi yang kamu unggah. Tipe soal bisa dipilih (pilihan ganda, benar/salah, isian singkat, esai, atau campuran). Caranya: buka materi -> tab Kuis -> Pengaturan (atur jumlah, tipe, mode, instruksi opsional) -> Buat kuis. Kamu juga bisa Acak urutan, Reset jawaban, Tandai ragu, dan tambah soal. Nilai tersimpan saat klik "Selesaikan & simpan nilai".',
       cta: { label: 'Buka pustaka', href: '/app/library' },
     }
   }
@@ -201,10 +228,18 @@ export function answerAssistant(question: string): AssistantAnswer {
     return { answer: math, cta: { label: 'Unggah materi', href: '/app/upload' } }
   }
 
-  if (/(apa itu|jelaskan|definisi|contoh|rumus|bagaimana cara|kenapa|mengapa)/.test(q)) {
+  if (isOutOfScope(q)) {
     return {
       answer:
-        'Kalau pertanyaan itu tentang isi pelajaran/materi, buka materi yang relevan lalu pakai tab Tanya Tutor supaya jawabannya berdasarkan materimu. Kalau pertanyaanmu tentang cara pakai aplikasi TanyaMateri, coba sebutkan fitur yang dimaksud (mis. kuis, ringkasan, flashcard, upload, reset, progres).',
+        'Maaf, aku adalah asisten bantuan TanyaMateri, jadi fokusku membantu penggunaan aplikasi ini (unggah materi, ringkasan, kuis, flashcard, Tanya Tutor, progres, reset, akun/tema). Untuk pertanyaan di luar aplikasi/di luar materi kamu, aku tidak bisa menjawabnya secara akurat di sini. Jika pertanyaanmu terkait isi pelajaran, unggah materinya lalu gunakan tab Tanya Tutor agar jawabannya sesuai materimu.',
+      cta: { label: 'Buka pustaka', href: '/app/library' },
+    }
+  }
+
+  if (/(apa itu|jelaskan|definisi|contoh|rumus|bagaimana cara|kenapa|mengapa|cara)/.test(q)) {
+    return {
+      answer:
+        'Kalau pertanyaan itu tentang isi pelajaran/materi, buka materi yang relevan lalu pakai tab Tanya Tutor supaya jawabannya berdasarkan materimu. Kalau pertanyaanmu tentang cara pakai aplikasi TanyaMateri, sebutkan fitur yang kamu maksud (mis. upload, ringkasan, kuis, flashcard, reset, progres, akun).',
       cta: { label: 'Buka pustaka', href: '/app/library' },
     }
   }

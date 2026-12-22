@@ -36,3 +36,20 @@ test('bisa jawab reset hasil belajar', () => {
   const r = answerAssistant('cara reset ringkasan kuis flashcard gimana?')
   assert.match(r.answer, /reset set belajar|per fitur|bersihkan/i)
 })
+
+
+test('bisa jawab pengulangan kuis saat nilai belum maksimal', () => {
+  const r = answerAssistant('apakah saya bisa pengulangan kuis yang belum nilai nya maksimal')
+  assert.match(r.answer, /buat kuis baru|ulang|kerjakan/i)
+  assert.doesNotMatch(r.answer, /tidak ada batas keras jumlah soal kuis/i)
+})
+
+test('pertanyaan di luar aplikasi diberi info batasan asisten', () => {
+  const r = answerAssistant('siapa presiden indonesia sekarang?')
+  assert.match(r.answer, /fokus|khusus|seputar aplikasi|TanyaMateri|di luar/i)
+})
+
+test('pertanyaan fitur aplikasi umum dijawab', () => {
+  const r = answerAssistant('apakah bisa upload beberapa file sekaligus?')
+  assert.match(r.answer, /paket|beberapa file|multi/i)
+})
