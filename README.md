@@ -45,13 +45,13 @@ Dibuat untuk mahasiswa Indonesia dengan identitas visual **Editorial Study Desk*
 
 ```mermaid
 flowchart LR
-  U[Mahasiswa / Browser] --> N[Next.js App Router]
-  N --> S[Route Handlers (Server-side)]
-  S --> DB[(Supabase Postgres + Storage)]
-  S --> AI[AI Router]
-  AI --> G[Google Gemini]
-  AI --> X[Groq (Fallback)]
-  S --> O[Ekstraksi PDF / Mammoth / Tesseract OCR]
+  U["Mahasiswa / Browser"] --> N["Next.js App Router"]
+  N --> S["Route Handlers (Server-side)"]
+  S --> DB[("Supabase Postgres + Storage")]
+  S --> AI["AI Router"]
+  AI --> G["Google Gemini"]
+  AI --> X["Groq (Fallback)"]
+  S --> O["Ekstraksi PDF / Mammoth / OCR"]
 ```
 
 Seluruh panggilan model AI dan kunci API dijalankan eksklusif di server-side (Next.js Route Handlers), memastikan kredensial tidak pernah bocor ke browser. 
