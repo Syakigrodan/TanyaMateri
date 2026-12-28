@@ -221,6 +221,11 @@ h3,
   }
 }
 
+/* Prevent initial-splash flash when a leave transition already showed it */
+html[data-skip-splash="1"] .tm-splash-initial {
+  display: none !important;
+}
+
 @keyframes tm-splash-pop {
   from {
     opacity: 0;

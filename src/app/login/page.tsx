@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Logo } from '@/components/Mark'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Button, Card, CardBody, Field, Input } from '@/components/ui'
+import { SplashOverlay } from '@/components/SplashOverlay'
 
 function GoogleIcon() {
   return (
@@ -41,6 +42,7 @@ function LoginForm() {
   const [err, setErr] = useState('')
   const [loading, setLoading] = useState(false)
   const [gLoading, setGLoading] = useState(false)
+  const [entering, setEntering] = useState(false)
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -48,9 +50,15 @@ function LoginForm() {
     setLoading(true)
     try {
       const supabase = createClient()
+      setEntering(true)
+      await new Promise((r) => setTimeout(r, 80))
       const { error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) throw error
-      router.push(next)
+      if (error) {
+        setEntering(false)
+        throw error
+      }
+      await new Promise((r) => setTimeout(r, 550))
+      router.replace(next)
       router.refresh()
     } catch (e: any) {
       setErr(
@@ -82,6 +90,7 @@ function LoginForm() {
 
   return (
     <div className="flex min-h-[100dvh] flex-col overflow-x-clip bg-bg text-ink">
+      <SplashOverlay show={entering} message="Membuka meja belajarmu..." />
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-10">
         <Link
           href="/"

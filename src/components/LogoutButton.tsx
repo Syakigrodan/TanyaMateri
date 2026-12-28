@@ -5,15 +5,19 @@ import { useState } from 'react'
 import { LogOut } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
-export function LogoutButton({ className }: { className?: string }) {
+export function LogoutButton({ className, onBeforeLogout }: { className?: string; onBeforeLogout?: () => void }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
 
   async function logout() {
     setBusy(true)
+    onBeforeLogout?.()
+    // allow the splash/transition to paint before auth/network work
+    await new Promise((r) => setTimeout(r, 60))
     const supabase = createClient()
     await supabase.auth.signOut()
-    router.push('/')
+    await new Promise((r) => setTimeout(r, 550))
+    router.replace('/')
     router.refresh()
   }
 

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { Logo } from '@/components/Mark'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { SplashOverlay } from '@/components/SplashOverlay'
 import { FloatingAssistant } from '@/components/FloatingAssistant'
 import { CommandPalette } from '@/components/CommandPalette'
 
@@ -35,6 +36,7 @@ export function AppShell({ name, email, children }: Props) {
   const pathname = usePathname()
   const router = useRouter()
   const [busy, setBusy] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
 
   useEffect(() => {
@@ -50,9 +52,13 @@ export function AppShell({ name, email, children }: Props) {
 
   async function logout() {
     setBusy(true)
+    setLeaving(true)
+    // let the overlay paint before auth/network work
+    await new Promise((r) => setTimeout(r, 60))
     const supabase = createClient()
     await supabase.auth.signOut()
-    router.push('/')
+    await new Promise((r) => setTimeout(r, 550))
+    router.replace('/')
     router.refresh()
   }
 
@@ -71,6 +77,7 @@ export function AppShell({ name, email, children }: Props) {
 
   return (
     <div className="min-h-screen bg-bg text-ink md:grid md:grid-cols-[240px_minmax(0,1fr)]">
+      <SplashOverlay show={leaving} message="Sampai jumpa lagi..." />
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen flex-col border-r border-border bg-surface px-4 py-5 md:flex">
         <div className="mb-6 px-1">

@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Logo } from '@/components/Mark'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Button, Card, CardBody, Field, Input } from '@/components/ui'
+import { SplashOverlay } from '@/components/SplashOverlay'
 
 function GoogleIcon() {
   return (
@@ -40,6 +41,7 @@ export default function RegisterPage() {
   const [err, setErr] = useState('')
   const [loading, setLoading] = useState(false)
   const [gLoading, setGLoading] = useState(false)
+  const [entering, setEntering] = useState(false)
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -51,16 +53,23 @@ export default function RegisterPage() {
     setLoading(true)
     try {
       const supabase = createClient()
+      setEntering(true)
+      await new Promise((r) => setTimeout(r, 80))
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: { data: { name } },
       })
-      if (error) throw error
+      if (error) {
+        setEntering(false)
+        throw error
+      }
       if (data.session) {
-        router.push('/app')
+        await new Promise((r) => setTimeout(r, 550))
+        router.replace('/app')
         router.refresh()
       } else {
+        setEntering(false)
         router.push('/login?msg=check-email')
       }
     } catch (e: any) {
@@ -89,6 +98,7 @@ export default function RegisterPage() {
 
   return (
     <div className="flex min-h-[100dvh] flex-col overflow-x-clip bg-bg text-ink">
+      <SplashOverlay show={entering} message="Membuka meja belajarmu..." />
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-10">
         <Link
           href="/"

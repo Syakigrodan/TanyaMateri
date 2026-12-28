@@ -1,9 +1,9 @@
 import Link from 'next/link'
 import { BookOpen, Upload, Library, BarChart3, ArrowUpRight } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
-import { LogoutButton } from '@/components/LogoutButton'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Badge, Card, CardBody, Icon } from '@/components/ui'
+import { ProfileSettings } from '@/components/ProfileSettings'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,9 +39,18 @@ export default async function ProfilePage() {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  const name = (user?.user_metadata?.name as string) || (user?.email?.split('@')[0] ?? 'Pengguna')
+
+  const metaName = (user?.user_metadata?.name as string) || (user?.user_metadata?.full_name as string) || ''
+  let profileName = ''
+  if (user?.id) {
+    const { data: profile } = await supabase.from('profiles').select('name').eq('id', user.id).maybeSingle()
+    profileName = (profile?.name as string) || ''
+  }
+  const name = (metaName || profileName || user?.email?.split('@')[0] || 'Pengguna').trim()
   const email = user?.email || '-'
   const initial = (name || email || 'U').trim()[0]?.toUpperCase() || 'U'
+  const providerRaw = String((user?.app_metadata as any)?.provider || (user?.identities?.[0] as any)?.provider || '')
+  const provider: 'google' | 'email' | 'other' = providerRaw === 'google' ? 'google' : providerRaw === 'email' ? 'email' : 'other'
 
   const { count: materialCount } = await supabase
     .from('materials')
@@ -55,7 +64,7 @@ export default async function ProfilePage() {
       <div>
         <h1 className="font-display text-3xl font-bold tracking-tight text-ink">Profil</h1>
         <p className="mt-1 text-sm text-muted">
-          Kelola akun, preferensi tampilan, dan akses cepat ke aktivitas belajarmu.
+          Kelola akun, keamanan, preferensi tampilan, dan data belajarmu.
         </p>
       </div>
 
@@ -72,9 +81,9 @@ export default async function ProfilePage() {
             <div className="min-w-0">
               <p className="truncate font-display text-xl font-bold text-ink">{name}</p>
               <p className="truncate text-sm text-muted">{email}</p>
+              <p className="mt-1 text-xs text-muted">Masuk dengan: <span className="font-medium text-ink">{provider === 'google' ? 'Google' : provider === 'email' ? 'Email' : 'Akun terhubung'}</span></p>
             </div>
           </div>
-          <LogoutButton />
         </CardBody>
       </Card>
 
@@ -111,6 +120,8 @@ export default async function ProfilePage() {
           </CardBody>
         </Card>
       </div>
+
+      <ProfileSettings initialName={name} email={email} provider={provider} />
 
       <p className="text-xs text-muted">
         Materi dan riwayat kuis bersifat pribadi dan hanya dapat diakses dari akun ini.

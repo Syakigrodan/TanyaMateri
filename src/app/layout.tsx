@@ -16,7 +16,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var t=localStorage.getItem('tm-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){}",
+              "try{var t=localStorage.getItem('tm-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){}try{var s=sessionStorage.getItem('tm-skip-splash-once');if(s){sessionStorage.removeItem('tm-skip-splash-once');if(Date.now()-Number(s)<8000)document.documentElement.dataset.skipSplash='1'}}catch(e){}",
           }}
         />
         <ThemeProvider>
