@@ -1,160 +1,97 @@
-# TanyaMateri
+# TanyaMateri — Meja Belajar AI dari Materi Kuliahmu
 
-**Dari tumpukan file kuliah menjadi satu meja belajar yang siap dipakai.**
+[![Deploy](https://img.shields.io/badge/deploy-Vercel-000000?logo=vercel)](https://vercel.com)
+[![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=nextdotjs)](https://nextjs.org)
 
-Unggah PDF, slide, DOCX, atau foto catatan — TanyaMateri menyiapkan ringkasan,
-kuis, flashcard, dan sesi tanya jawab yang tetap berpijak pada isi materi itu.
-Cocok untuk mahasiswa yang ingin belajar ulang tanpa membuka ulang seluruh modul
-dari halaman pertama.
+**Demo:** _(Lokal / Vercel)_
 
-Tampilannya mengusung konsep **Editorial Study Desk**: permukaan hangat, tipografi
-`Source Serif 4` untuk judul dan `DM Sans` untuk antarmuka, serta mode terang/gelap
-yang bisa diganti kapan saja.
+## Tentang
 
-## Cerita singkatnya
+Materi kuliah sering kali menumpuk di folder unduhan: PDF, slide presentasi, dokumen Word, dan foto catatan tangan. Saat ujian mendekat, mahasiswa harus membaca ulang semuanya dari awal. **TanyaMateri** mengubah tumpukan materi tersebut menjadi meja belajar interaktif yang berisi ringkasan terstruktur, kuis adaptif, flashcard, dan tutor AI yang jawabannya **hanya bersumber dari materi yang diunggah**.
 
-Biasanya materi kuliah tersebar di beberapa tempat: PDF dari dosen, slide dari
-kelas, foto catatan tangan, dan dokumen tambahan. Saat menjelang ujian, waktu
-habis untuk membaca ulang dan menyusun pertanyaan sendiri. Asisten umum juga
- belum tentu menjawab sesuai konteks mata kuliah yang sedang kamu pelajari.
+Dibuat untuk mahasiswa Indonesia dengan identitas visual **Editorial Study Desk** — tenang, fokus, dan bebas gangguan. Tidak ada jawaban halusinasi di luar materi kuliah.
 
-TanyaMateri menyatukan semuanya per materi: satu berkas atau satu paket beberapa
-berkas diproses menjadi alat belajar yang saling terhubung, lengkap dengan
-penyimpanan skor dan catatan progres antar sesi.
+## Fitur
 
-## Alur di balik layar
+| Fitur | Deskripsi |
+| --- | --- |
+| **Unggah multi-format** | Unggah PDF, PPT/PPTX, DOCX, TXT/MD/CSV, atau foto catatan (OCR Tesseract.js). |
+| **Ringkasan terstruktur** | Poin penting otomatis dengan pengaturan detail dan format via dialog Pengaturan. |
+| **Kuis adaptif** | Pilih tipe soal (pilihan ganda, benar/salah, singkat, esai), kerjakan per nomor soal, tandai ragu, dan tinjau pembahasan. |
+| **Tanpa batas keras** | Jumlah soal/kartu bebas; generator berjalan bertahap (*batching*) dengan progres dan tombol tambah. |
+| **Flashcard 3D** | Kartu bolak-balik interaktif untuk menghafal istilah dan konsep kunci. |
+| **Tanya Tutor AI** | Tanya jawab yang jawabannya bersumber langsung dari materi; memberi tahu jika pertanyaan di luar konteks. |
+| **Pustaka & Progres** | Pantau rata-rata skor, streak harian (WIB), riwayat kuis, dan materi yang perlu diulang. |
+| **Pengelolaan Akun & Profil** | Ganti nama, ubah sandi, tema terang/gelap, reset data belajar, dan hapus akun permanen. |
+
+### Tampilan
+
+**Halaman awal (Landing):**
+![Landing](docs/screenshots/landing-desktop.png)
+
+**Beranda / Dashboard:**
+![Dashboard](docs/screenshots/dashboard-desktop.png)
+
+**Ruang belajar materi (Ringkasan, Kuis, Flashcard, Tutor):**
+![Ringkasan](docs/screenshots/workspace-ringkasan.png)
+![Kuis](docs/screenshots/workspace-kuis.png)
+![Flashcard](docs/screenshots/workspace-flashcard.png)
+![Tutor](docs/screenshots/workspace-tutor.png)
+
+**Profil & Pengaturan Akun:**
+![Profil](docs/screenshots/profile-desktop.png)
+
+## Arsitektur & cara kerja AI
 
 ```mermaid
-flowchart TD
-  A[Berkas / teks / foto] --> B[Ekstraksi teks, OCR & gambar materi]
-  B --> C[Supabase Storage + Postgres]
-  C --> D[Gemini → Groq fallback, hanya di server]
-  D --> E[Ringkasan · Kuis · Flashcard]
-  C --> F[Tanya Tutor: konteks dari materi]
-  E --> G[Latihan & skor → Progres]
-  C --> H[Asisten aplikasi: panduan & batasan]
+flowchart LR
+  U[Mahasiswa / Browser] --> N[Next.js App Router]
+  N --> S[Route Handlers (Server-side)]
+  S --> DB[(Supabase Postgres + Storage)]
+  S --> AI[AI Router]
+  AI --> G[Google Gemini]
+  AI --> X[Groq (Fallback)]
+  S --> O[Ekstraksi PDF / Mammoth / Tesseract OCR]
 ```
 
-Kunci AI tidak pernah dikirim ke browser; seluruh pemanggilan model berada di
-route handler Next.js.
+Seluruh panggilan model AI dan kunci API dijalankan eksklusif di server-side (Next.js Route Handlers), memastikan kredensial tidak pernah bocor ke browser. 
 
-## Yang bisa kamu lakukan
+Router AI mencoba **Gemini -> Groq**. Jika terjadi kuota habis (429), galat server, atau timeout, sistem berpindah otomatis ke penyedia cadangan. Materi yang diunggah diekstrak teksnya, disimpan di Supabase, lalu dijadikan konteks RAG / prompt terbatas untuk ringkasan, kuis, flashcard, dan Tanya Tutor.
 
-**Menyiapkan materi**
-- Unggah PDF, PPT/PPTX, DOCX, TXT/MD/CSV, atau foto catatan (PNG/JPG/WEBP) lewat
-  drag-and-drop, atau tempel teks langsung.
-- Teks diekstrak otomatis saat unggah; foto dibaca dengan OCR (Tesseract.js).
-  Gambar pada PPTX/DOCX serta gambar materi lain ikut disimpan best-effort untuk
-  kebutuhan soal bergambar.
-- Beberapa file/catatan juga bisa disatukan menjadi satu paket materi.
+## Tech stack
 
-**Berlatih**
-- **Ringkasan:** poin penting dengan pengaturan detail & format di dialog
-  *Pengaturan*, salin ke clipboard, dan visual SVG bila diminta.
-- **Kuis:** pilih tipe soal lewat checklist (`pilihan ganda`, `benar/salah`,
-  `jawaban singkat`, `esai`) atau campuran. Kerjakan per nomor soal dengan
-  tombol lompat, acak/urutan awal, reset jawaban, tandai ragu, mode langsung atau
-  kumpulkan di akhir, lengkap dengan pembahasan.
-- **Tanpa angka maksimal di layar:** jumlah soal/kartu bebas diatur. Permintaan
-  besar diproses bertahap dengan progres dan tombol **Tambah soal / Tambah kartu**,
-  disertai peringatan jujur kalau materi terlalu sedikit.
-- **Flashcard:** kartu bolak-balik 3D dengan checklist gaya (istilah–definisi,
-  tanya–jawab, dan lainnya), navigasi kartu, dan visual SVG best-effort.
-- **Tanya Tutor:** tanya jawab yang dijawab dari isi materi yang dibuka, dan
-  memberi tahu bila pertanyaan keluar dari konteks materi.
+- **Framework:** Next.js 14 App Router, React 18, TypeScript strict, Tailwind CSS.
+- **Data & Auth:** Supabase (Auth, Postgres, Storage bucket `materials`), route handlers dengan server-side service role.
+- **Kecerdasan Buatan:** Google Gemini (utama) + Groq (fallback), dipanggil melalui server side.
+- **Pemrosesan Berkas & OCR:** `pdf-parse`, `mammoth`, `jszip`, `tesseract.js`.
+- **UI & Ikon:** Tailwind CSS custom token (Editorial Study Desk, Light/Dark), `lucide-react`.
 
-**Menjaga progres & akun**
-- **Pustaka:** cari, filter berdasarkan jenis file, urutkan, dan lanjutkan dari
-  kartu materi terbaru.
-- **Progres:** rata-rata skor, streak harian (zona WIB), riwayat percobaan kuis,
-  dan rekomendasi materi yang perlu diulang.
-- **Dua asisten yang berbeda:** *Tanya Tutor* di halaman materi menjawab dari
-  materi, sedangkan *Asisten TanyaMateri* (gelembung kanan-bawah) membantu
-  penggunaan aplikasi dan memberi batasan untuk topik di luar aplikasi/materi.
-- **Profil:** ganti nama tampilan, lihat email & metode masuk, ganti kata sandi
-  (akun email), ubah tema, hapus semua data belajar, atau hapus akun permanen
-  dengan konfirmasi ketik. Reset draf juga tersedia per fitur maupun sekaligus
-  lewat *Reset set belajar*.
-- **Kemudahan lain:** Command Palette (`Ctrl+K` / `Cmd+K`), onboarding checklist,
-  toast, shortcut keyboard, transisi splash singkat saat masuk/keluar, dan
-  dukungan `prefers-reduced-motion`.
+## Menjalankan lokal
 
-## Cuplikan antarmuka
-
-Beranda — ringkasan progres, mulai cepat, dan tombol lanjutkan belajar:
-
-![Beranda TanyaMateri](docs/screenshots/dashboard-desktop.png)
-
-Ruang belajar satu materi, dari ringkasan sampai latihan:
-
-![Ringkasan materi](docs/screenshots/workspace-ringkasan.png)
-
-![Latihan kuis per nomor soal](docs/screenshots/workspace-kuis.png)
-
-![Kartu flashcard](docs/screenshots/workspace-flashcard.png)
-
-![Sesi Tanya Tutor](docs/screenshots/workspace-tutor.png)
-
-Halaman awal dengan ilustrasi tiga buku mengambang:
-
-![Halaman awal](docs/screenshots/landing-desktop.png)
-
-Pengaturan akun dan data di halaman Profil:
-
-![Halaman Profil](docs/screenshots/profile-desktop.png)
-
-## Tumpukan teknologi
-
-| Bagian | Dipakai |
-| --- | --- |
-| Aplikasi | Next.js 14 (App Router), React 18, TypeScript |
-| Tampilan | Tailwind CSS, CSS Variables (token terang/gelap), `lucide-react` |
-| Data & login | Supabase (Auth, Postgres, Storage bucket `materials`) |
-| Kecerdasan buatan | Gemini (utama) + Groq (fallback), server-side |
-| Pemrosesan berkas | `pdf-parse`, `mammoth`, `jszip`, Tesseract.js |
-
-## Menyiapkan proyek
-
-### Kebutuhan minimal
-- Node.js 18+ (disarankan 20+) dan npm
-- Proyek Supabase
-- Minimal satu kunci API AI (Gemini atau Groq)
-
-### Variabel lingkungan
-
-Salin `.env.example` ke `.env.local`, lalu isi nilainya:
+Prasyarat: Node.js 18+ (disarankan 20+), npm, dan proyek Supabase.
 
 ```bash
-copy .env.example .env.local   # Windows
-# cp .env.example .env.local   # macOS/Linux
-```
-
-| Nama | Perlu? | Kegunaan |
-| --- | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | wajib | Alamat proyek Supabase |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | wajib | Kunci anon Supabase |
-| `GEMINI_API_KEY` | salah satu AI | Generasi konten lewat Gemini |
-| `GROQ_API_KEY` | salah satu AI | Fallback/alternatif Gemini |
-| `GEMINI_MODEL`, `GROQ_MODEL` | opsional | Ganti model bawaan |
-| `SUPABASE_SERVICE_ROLE_KEY` | untuk hapus akun | Khusus server, dipakai `/api/account` DELETE |
-
-> Jangan pernah menaruh `.env.local` atau `SUPABASE_SERVICE_ROLE_KEY` di repositori.
-
-### Supabase
-1. Jalankan isi [`supabase/schema.sql`](./supabase/schema.sql) melalui SQL Editor.
-2. Buat bucket Storage bernama `materials` (private) dengan kebijakan RLS yang sesuai.
-3. Isi variabel Supabase di `.env.local`. Tanpa `SUPABASE_SERVICE_ROLE_KEY`,
-   seluruh fitur tetap jadi kecuali **Hapus akun permanen** (akan menampilkan
-   pesan kesalahan yang jelas).
-
-### Menjalankan & memeriksa
-
-```bash
+git clone https://github.com/Syakigrodan/TanyaMateri.git
+cd TanyaMateri
 npm install
+cp .env.example .env.local
+```
+
+Isi `.env.local`:
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `GEMINI_API_KEY` dan/atau `GROQ_API_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY` (opsional, diperlukan untuk fitur hapus akun permanen)
+
+Jalankan skema database [`supabase/schema.sql`](./supabase/schema.sql) di SQL Editor Supabase, buat bucket storage privat bernama `materials`, lalu jalankan server pengembangan:
+
+```bash
 npm run dev
 ```
 
-Buka `http://localhost:3000`. Pemeriksaan tambahan:
+Buka `http://localhost:3000`.
+
+## Pengujian & Verifikasi
 
 ```bash
 node --experimental-strip-types --test src/lib/assistant.test.ts src/lib/quiz.test.ts
@@ -162,49 +99,13 @@ npx tsc --noEmit
 npm run build
 ```
 
-Untuk deploy ke Vercel, set variabel lingkungan yang sama di pengaturan proyek
-Vercel dan pastikan URL redirect Auth Supabase mengarah ke domain hasil deploy
-(`/auth/callback`).
+## Batasan & Disclaimer
 
-## Mulai belajar dalam beberapa langkah
-
-1. Daftar atau masuk, buka **Unggah materi**, lalu masukkan berkas atau teks kuliah.
-2. Buka materi tersebut, atur detail ringkasan lewat **Pengaturan**, lalu buat ringkasan.
-3. Di tab **Kuis**, centang tipe soal yang diinginkan, buat kuis, lalu kerjakan
-   per nomor soal sampai selesai untuk menyimpan skor.
-4. Balik kartu di tab **Flashcard**, atau tanyakan bagian yang belum paham di
-   **Tanya Tutor**.
-5. Pantau skor, streak, dan topik yang perlu diulang di **Progres**; kelola nama,
-   kata sandi, tema, dan data di **Profil**.
-
-## Hal yang perlu diketahui
-
-- Fitur AI memerlukan minimal satu kunci API (Gemini/Groq) dan teks materi yang
-  cukup (≥ 30 karakter). Hasil OCR sangat bergantung pada kejelasan foto.
-- Batas aman per permintaan AI adalah 200 item; untuk jumlah lebih besar, gunakan
-  tombol **Tambah soal / Tambah kartu** sampai tercapai. Materi yang sangat pendek
-  bisa menghasilkan pertanyaan yang berulang.
-- Gambar yang tertanam di PDF belum diekstrak otomatis; untuk soal bergambar dari
-  PDF, unggah juga tangkapan halaman terkait (PNG/JPG/WebP). Jika tidak ada gambar
-  materi, AI dapat membuat diagram SVG sederhana secara best-effort.
-- *Tanya Tutor* hanya menjawab berdasarkan konteks materi, sementara *Asisten
-  TanyaMateri* berupa FAQ rule-based untuk penggunaan aplikasi — keduanya bukan
-  asisten percakapan umum.
-- **Hapus akun permanen** akan membersihkan akun beserta seluruh data dan berkas
-  storage, tetapi memerlukan `SUPABASE_SERVICE_ROLE_KEY` di sisi server.
-
-## Peta direktori
-
-```text
-src/
-  app/            halaman (landing, auth, /app/*) & route handler API
-  components/     AppShell, MaterialWorkspace, ProfileSettings, SplashOverlay, ui/
-  lib/            logika kuis, asisten, material/gambar, klien Supabase & tes
-supabase/         schema.sql
-docs/screenshots/ cuplikan antarmuka yang dipakai di README ini
-```
+- Membutuhkan setidaknya satu API key AI yang aktif (Gemini atau Groq) dan teks materi yang cukup (≥ 30 karakter).
+- Kualitas ekstraksi OCR bergantung pada kejelasan foto/catatan tangan yang diunggah.
+- Pembatasan jumlah soal/kartu dilakukan secara *best-effort* (hingga 200 item per permintaan API, dengan tombol tambah untuk ekspansi).
+- Tanya Tutor hanya menjawab berdasarkan materi yang terhubung; Asisten TanyaMateri adalah panduan penggunaan aplikasi berbasis aturan (*rule-based*), bukan asisten percakapan umum.
 
 ## Lisensi
 
-Kode, aturan, dan desain dibuat untuk TanyaMateri. Dependensi pihak ketiga
-memakai lisensi masing-masing.
+Dibuat untuk TanyaMateri. Pustaka dan dependensi pihak ketiga berada di bawah lisensi masing-masing.
